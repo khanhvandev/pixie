@@ -174,6 +174,13 @@ function pricingText(p) {
   if (p.baseHours > 0 && p.basePrice > 0) return `${p.baseHours} giờ đầu ${moneyShort(p.basePrice)} · +${moneyShort(p.stepPrice)}/${unit}`;
   return `${moneyShort(p.stepPrice)}/${unit}`;
 }
+/** Quy định cọc của sản phẩm, VD "1.000.000 ₫ + CCCD hoặc cọc tài sản" */
+function depositText(p, short = false) {
+  if (!p) return '';
+  const amt = p.depositAmount ? (short ? moneyShort(p.depositAmount) : money(p.depositAmount)) : '';
+  const note = (p.depositNote || '').trim();
+  return amt && note ? `${amt} + ${note}` : amt || note;
+}
 function daysText(d) { return d ? String(d).replace('.', ',') + ' ngày' : '—'; }
 
 /* ---------- Doanh thu ----------

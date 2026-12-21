@@ -192,7 +192,7 @@ async function saveInvoiceImage(el, name, mode = 'auto') {
 
 /** Sao chép ảnh hoá đơn vào bộ nhớ tạm để dán vào Zalo / Messenger.
  *  clipboard.write phải gọi ngay trong lúc bấm (Safari), nên truyền Promise ảnh vào ClipboardItem. */
-function copyInvoiceImage(el, name) {
+function copyInvoiceImage(el, name, what = 'ảnh đơn') {
   if (!el) return;
   const blobP = loadHtml2canvas()
     .then(h2c => h2c(el, { backgroundColor: '#fffefa', scale: 2 }))
@@ -202,7 +202,7 @@ function copyInvoiceImage(el, name) {
     return saveInvoiceImage(el, name);
   }
   navigator.clipboard.write([new ClipboardItem({ 'image/png': blobP })])
-    .then(() => toast('Đã sao chép ảnh đơn. Mở Zalo / Messenger và dán vào.', 'ok'))
+    .then(() => toast(`Đã sao chép ${what}, dán vào Zalo / Messenger.`, 'ok'))
     .catch(err => { console.warn(err); toast('Không sao chép được ảnh, đã chuyển sang lưu ảnh.'); saveInvoiceImage(el, name); });
 }
 

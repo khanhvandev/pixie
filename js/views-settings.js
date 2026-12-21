@@ -270,13 +270,13 @@ async function viewSettingsNotify() {
         <div class="ntf-row"><div><b>Báo trước / báo sau</b><div class="muted">Áp dụng cho giờ giao, nhận trả và quá hạn.</div></div>
           <select id="notifyLeadMin" class="sm-select">${[10, 15, 30, 60, 120].map(m => `<option value="${m}" ${m === lead ? 'selected' : ''}>${m < 60 ? m + ' phút' : m / 60 + ' giờ'}</option>`).join('')}</select></div>
       </section>
-      <p class="hint">Thông báo tạo ngay trên máy, không gửi dữ liệu khách đi đâu.</p>
       <section class="card">
         <h3>Trên máy này <span class="${on ? 'ok-text' : 'muted'}">· ${on ? 'Đang bật' : 'Đang tắt'}</span></h3>
         <div class="row">
           ${on ? '<button class="btn" id="ntfTest">Gửi thử</button><button class="btn" id="ntfOff">Tắt</button>' : '<button class="btn primary" id="ntfOn">Bật thông báo</button>'}
         </div>
-        <div class="hint mt">Chỉ nhắc khi app đang mở. iPhone: Safari → Chia sẻ → <b>Thêm vào MH chính</b>, mở Pixie từ đó rồi bật.</div>
+        <div class="hint mt">Thông báo tạo ngay trên máy, không gửi dữ liệu khách đi đâu.</div>
+        <div class="hint">Chỉ nhắc khi app đang mở. iPhone: Safari → Chia sẻ → <b>Thêm vào MH chính</b>, mở Pixie từ đó rồi bật.</div>
       </section>
     </div>`);
   const save = async patch => { await setSettings(patch); toast('Đã lưu'); };

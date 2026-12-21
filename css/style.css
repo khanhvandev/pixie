@@ -880,3 +880,93 @@ a { -webkit-tap-highlight-color: transparent; }
 .pl-tile i { display: block; font-style: normal; font-size: 10.5px; color: var(--muted); margin-top: -1px; }
 .pl-tile.hot i { color: var(--matcha-deeper); }
 .pl-tiles { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
+
+/* Quy định cọc */
+.dep-line { font-size: 12px; color: var(--matcha-deeper); margin-top: 3px; font-weight: 500; }
+.pl-dep { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.pl-dep b { color: var(--text); font-weight: 600; }
+
+/* Nút + : bỏ ô vuông khi chạm / focus */
+.nav .nav-plus, .nav .nav-plus:hover, .nav .nav-plus:focus, .nav .nav-plus:active, .nav .nav-plus.active { background: none !important; outline: none !important; box-shadow: none !important; -webkit-tap-highlight-color: transparent; }
+.nav a { -webkit-tap-highlight-color: transparent; }
+.nav a:focus { outline: none; }
+.nav a:focus-visible { outline: 2px solid var(--matcha); outline-offset: 2px; border-radius: 10px; }
+.nav .nav-plus:focus-visible { outline: none !important; }
+.nav .nav-plus:focus-visible svg { outline: 2px solid var(--matcha); outline-offset: 3px; }
+@media (hover: none) { .nav a:hover { background: none; } }
+.table tr.gone td { opacity: .5; }
+.table tr.gone td:first-child b { text-decoration: line-through; text-decoration-thickness: 1px; }
+
+/* Bảng giá: cột chọn hẹp, thẻ báo giá rộng */
+.pl-grid { grid-template-columns: 320px minmax(0, 560px); justify-content: start; gap: 24px; }
+.pl-grid > .card .row.between { gap: 10px; }
+.pl-pick { grid-template-columns: 1fr; gap: 8px; }
+.pl-opt { padding: 10px 12px; }
+.pl-opt .muted { font-size: 11.5px; line-height: 1.45; }
+.pl-card { padding: 26px 28px 20px; }
+.pl-tiles { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+.pl-tile { padding: 9px 4px; }
+.pl-tile b { font-size: 16px; }
+.pl-tile small { font-size: 11.5px; }
+.pl-tile i { font-size: 11px; }
+.pl-item > b { font-size: 16px; }
+@media (max-width: 1100px) { .pl-grid { grid-template-columns: 280px minmax(0, 1fr); } }
+@media (max-width: 900px) {
+  .pl-grid { grid-template-columns: 1fr; }
+  .pl-pick { grid-template-columns: 1fr 1fr; }
+  .pl-card { padding: 22px 16px 18px; }
+  .pl-tiles { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+  .pl-tile b { font-size: 14px; }
+}
+@media (max-width: 420px) { .pl-pick { grid-template-columns: 1fr; } }
+
+/* Nút + : vòng tròn nằm ở lớp bọc (Safari bo tròn đúng), icon bên trong để trơn */
+@media (max-width: 900px) {
+  .nav .nav-plus .plus-btn {
+    position: absolute; left: 50%; top: -20px; transform: translateX(-50%);
+    width: 58px; height: 58px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(145deg, #a6c46a 0%, #6f9140 45%, #3f5626 100%);
+    box-shadow: 0 0 0 5px rgba(166, 196, 106, .22), 0 8px 18px rgba(63, 86, 38, .35), inset 0 2px 3px rgba(255, 255, 255, .35), inset 0 -3px 6px rgba(30, 45, 15, .3);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .nav .nav-plus:active .plus-btn { transform: translateX(-50%) scale(.94); box-shadow: 0 0 0 4px rgba(166, 196, 106, .3), 0 3px 8px rgba(63, 86, 38, .3), inset 0 2px 6px rgba(30, 45, 15, .4); }
+  .nav .nav-plus .plus-btn svg, .nav .nav-plus:active .plus-btn svg {
+    position: static; transform: none; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 0;
+    background: none; box-shadow: none; color: #fff; stroke-width: 2.8; outline: none;
+  }
+}
+
+/* Thanh dưới: menu đang chọn có nền matcha sau icon */
+@media (max-width: 900px) {
+  .nav a:not(.nav-plus) svg { box-sizing: content-box; padding: 3px 16px; border-radius: 16px; transition: background .2s ease, color .2s ease; }
+  .nav a:not(.nav-plus) { color: #7a7e6c; font-weight: 500; }
+  .nav a.active:not(.nav-plus) { color: var(--matcha-deeper); font-weight: 700; }
+  .nav a.active:not(.nav-plus) svg { background: var(--matcha-soft); color: var(--matcha-deeper); stroke-width: 2.2; }
+}
+
+/* ===== Bề rộng cố định cho mọi trang (web) ===== */
+html { scrollbar-gutter: stable; }            /* thanh cuộn hiện/ẩn không làm trang nhảy */
+main { width: 100%; }
+@media (min-width: 901px) {
+  /* Cài đặt: dùng hết bề rộng, chia 2 cột như các trang khác */
+  .settings-menu { max-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0; background: none; border: 0; box-shadow: none; overflow: visible; }
+  .settings-menu a { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 22px; }
+  .settings-menu a + a { border-top: 1px solid var(--line); }
+  .settings-page { max-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  .settings-page .card { margin-bottom: 0; }
+  .settings-page > .row.end, .settings-page > .hint { grid-column: 1 / -1; }
+  /* Bảng giá: cột chọn cố định, phần xem trước lấp đầy và căn giữa thẻ */
+  .pl-grid { grid-template-columns: 340px minmax(0, 1fr); }
+  .pl-grid > div:last-child { background: var(--matcha-softer); border: 1px dashed var(--line); border-radius: var(--radius); padding: 24px; }
+  .pl-card { max-width: 560px; margin: 0 auto; }
+  .pl-grid > div:last-child > .row.end, .pl-grid > div:last-child > .hint { max-width: 560px; margin-left: auto; margin-right: auto; }
+}
+
+/* Điện thoại: mọi trang cùng lề 14px, khung lịch không tràn sát mép */
+@media (max-width: 900px) {
+  html { scrollbar-gutter: auto; }
+  .cal-month, .cal-week, .cal-tl, .cal-agenda { margin-left: 0; margin-right: 0; max-width: 100%; }
+  .cal-legend { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+  main > * { max-width: 100%; }
+}

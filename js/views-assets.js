@@ -16,15 +16,17 @@ async function viewAssets() {
 
   const draw = () => {
     const kw = plain($('#q').value);
-    const list = products.filter(p => plain([p.name, p.sku, p.category].join(' ')).includes(kw));
+    const list = products.filter(p => plain([p.name, p.sku, p.category].join(' ')).includes(kw))
+      .sort((a, b) => productGone(a, units) - productGone(b, units));
     $('#rows').innerHTML = list.length ? list.map(p => {
       const us = units.filter(u => u.productId === p.id);
       const maint = us.filter(u => u.status === 'maintenance').length;
       const a = av[p.id] || { free: 0, total: 0 };
-      return `<tr data-href="#/assets/${p.id}">
-        <td><b>${esc(p.name)}</b><div class="muted">${esc(p.sku)}</div></td>
+      const gone = productGone(p, units);
+      return `<tr data-href="#/assets/${p.id}" class="${gone ? 'gone' : ''}">
+        <td><b>${esc(p.name)}</b>${gone ? ' <span class="badge st-cancelled">Đã bán</span>' : ''}<div class="muted">${esc(p.sku)}</div></td>
         <td>${esc(p.category || '—')}</td>
-        <td>${pricingText(p.pricing)}</td>
+        <td>${pricingText(p.pricing)}${depositText(p) ? `<div class="dep-line">Cọc ${esc(depositText(p, true))}</div>` : ''}</td>
         <td class="num">${us.filter(u => !['retired', 'lost', 'sold'].includes(u.status)).length}</td>
         <td class="num"><span class="${a.free ? 'ok-text' : 'err-text'}">${a.free}</span></td>
         <td class="num">${maint || '—'}</td></tr>`;
@@ -73,6 +75,13 @@ async function viewProductForm(id) {
           <div id="tiers"></div>
           <button type="button" class="btn sm" id="addTier">+ Thêm bậc</button>
           <div class="hint" id="priceHint"></div>
+        </section>
+        <section class="card"><h3>Quy định cọc</h3>
+          <div class="row2">
+            <label>Tiền cọc<input id="depAmount" data-money inputmode="numeric" value="${fmtMoneyInput(p.depositAmount)}" placeholder="VD: 1.000.000"></label>
+            <label>Kèm theo<input id="depNote" value="${esc(p.depositNote || '')}" placeholder="VD: CCCD hoặc cọc tài sản"></label>
+          </div>
+          <div class="hint">Hiện ở trang tài sản và trên bảng giá gửi khách.</div>
         </section>
         <section class="card"><h3>Giá trị tài sản</h3>
           <div class="row2">
@@ -156,6 +165,8 @@ async function viewProductForm(id) {
       description: $('#desc').value.trim(),
       buyPrice: parseMoney($('#buyPrice').value),
       compensation: parseMoney($('#comp').value),
+      depositAmount: parseMoney($('#depAmount').value),
+      depositNote: $('#depNote').value.trim(),
       buyDate: fromInputDate($('#buyDate').value),
       accessories: accs.filter(a => a.name.trim()).map(a => ({ name: a.name.trim(), qty: a.qty, compensation: a.compensation })),
       updatedAt: Date.now(),
@@ -230,6 +241,7 @@ async function viewProductDetail(id) {
             <dt>SKU</dt><dd>${esc(p.sku)}</dd>
             <dt>Danh mục</dt><dd>${esc(p.category || '—')}</dd>
             <dt>Giá thuê</dt><dd>${pricingText(p.pricing)}</dd>
+            <dt>Cọc</dt><dd>${esc(depositText(p)) || '<span class="muted">Chưa đặt</span>'}</dd>
             <dt>Giá mua</dt><dd>${p.buyPrice ? money(p.buyPrice) + ' / máy' : '—'}</dd>
             <dt>Giá đền bù</dt><dd>${p.compensation ? money(p.compensation) : (p.buyPrice ? 'Theo giá mua' : '—')}</dd>
             <dt>Ngày mua</dt><dd>${p.buyDate ? fmtDate(p.buyDate) : '—'}</dd>
@@ -327,6 +339,12 @@ function editUnit(u, done) {
   draw();
 }
 
+/** Sản phẩm không còn máy nào cho thuê (đã bán / mất / ngừng hết) */
+function productGone(p, units) {
+  const us = units.filter(u => u.productId === p.id);
+  return us.length > 0 && us.every(u => ['sold', 'lost', 'retired'].includes(u.status));
+}
+
 /* ---------- Bảng giá gửi khách ---------- */
 /** Các ô giá của một sản phẩm: [{ label, value, hot }] */
 function priceTiles(p) {
@@ -351,7 +369,8 @@ function priceTiles(p) {
 
 async function viewPriceList() {
   const s = await getSettings();
-  const products = (await db.products.toArray()).filter(p => priceTiles(p).length).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  const allUnits = await db.units.toArray();
+  const products = (await db.products.toArray()).filter(p => priceTiles(p).length && !productGone(p, allUnits)).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   const KEY = 'pixie-pricelist';
   let saved; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { saved = null; }
   const sel = new Set(Array.isArray(saved) ? saved.filter(id => products.some(p => p.id === id)) : products.map(p => p.id));
@@ -362,21 +381,21 @@ async function viewPriceList() {
     <div class="page-head"><div><a class="back" href="#/assets">Tài sản</a><h1>Bảng giá gửi khách</h1></div></div>
     <div class="pl-grid">
       <section class="card">
-        <div class="row between"><h3 style="margin:0">Máy đưa vào bảng giá</h3><button class="btn sm" id="plAll"></button></div>
+        <div class="row between"><h3 style="margin:0">Chọn máy</h3><button class="btn sm" id="plAll"></button></div>
         <div id="plPick"></div>
       </section>
       <div>
         <div id="plCard" class="pl-card"></div>
         ${s.shopPhone ? '' : '<div class="hint mt">Chưa có số điện thoại shop. <a href="#/settings/shop">Thêm</a> để khách liên hệ.</div>'}
-        <div class="row end mt"><button class="btn" id="plDown">Tải ảnh</button><button class="btn primary" id="plShare">Gửi ảnh</button></div>
+        <div class="row end mt"><button class="btn" id="plDown">Tải ảnh</button><button class="btn primary" id="plCopy">Sao chép ảnh</button></div>
       </div>
     </div>`);
 
   const draw = () => {
     localStorage.setItem(KEY, JSON.stringify([...sel]));
-    $('#plAll').textContent = sel.size === products.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả';
+    $('#plAll').textContent = sel.size === products.length ? 'Bỏ chọn hết' : 'Chọn hết';
     $('#plPick').innerHTML = products.length ? groups.map(g => `<div class="sub">${esc(g)}</div><div class="pl-pick">
-      ${products.filter(p => cat(p) === g).map(p => `<label class="pl-opt ${sel.has(p.id) ? 'on' : ''}"><div><b>${esc(p.name)}</b><div class="muted">${esc(pricingText(p.pricing))}</div></div>
+      ${products.filter(p => cat(p) === g).map(p => `<label class="pl-opt ${sel.has(p.id) ? 'on' : ''}"><div><b>${esc(p.name)}</b><div class="muted">${esc(priceTiles(p).map(t => t.label + ' ' + t.value).join(' · '))}</div>${p.depositAmount ? `<div class="dep-line">Cọc ${esc(moneyShort(p.depositAmount))}</div>` : ''}</div>
         <input type="checkbox" data-pl="${p.id}" ${sel.has(p.id) ? 'checked' : ''}></label>`).join('')}</div>`).join('')
       : '<p class="muted">Chưa có tài sản nào có giá thuê.</p>';
     const chosen = products.filter(p => sel.has(p.id));
@@ -388,7 +407,8 @@ async function viewPriceList() {
       ${chosen.length ? groups.filter(g => chosen.some(p => cat(p) === g)).map(g => `
         <div class="pl-cat">${esc(g)}</div>
         ${chosen.filter(p => cat(p) === g).map(p => `<div class="pl-item"><b>${esc(p.name)}</b>
-          <div class="pl-tiles">${priceTiles(p).map(t => `<div class="pl-tile ${t.hot ? 'hot' : ''}"><small>${esc(t.label)}</small><b>${esc(t.value)}</b>${t.unit ? `<i>${esc(t.unit)}</i>` : ''}</div>`).join('')}</div></div>`).join('')}`).join('')
+          <div class="pl-tiles">${priceTiles(p).map(t => `<div class="pl-tile ${t.hot ? 'hot' : ''}"><small>${esc(t.label)}</small><b>${esc(t.value)}</b>${t.unit ? `<i>${esc(t.unit)}</i>` : ''}</div>`).join('')}</div>
+          ${depositText(p) ? `<div class="pl-dep">Cọc: <b>${esc(depositText(p))}</b></div>` : ''}</div>`).join('')}`).join('')
         : '<p class="muted center">Chọn máy ở bên trái để đưa vào bảng giá.</p>'}
       ${contact ? `<div class="pl-foot">${esc(contact)}</div>` : ''}`;
   };
@@ -397,5 +417,5 @@ async function viewPriceList() {
   $('#plAll').onclick = () => { if (sel.size === products.length) sel.clear(); else products.forEach(p => sel.add(p.id)); draw(); };
   const name = () => `Bang-gia-${toInputDate(Date.now())}`;
   $('#plDown').onclick = () => saveInvoiceImage($('#plCard'), name(), 'download');
-  $('#plShare').onclick = () => saveInvoiceImage($('#plCard'), name(), 'share');
+  $('#plCopy').onclick = () => copyInvoiceImage($('#plCard'), name(), 'bảng giá');
 }
