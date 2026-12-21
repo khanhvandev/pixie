@@ -34,3 +34,15 @@ Máy trống = số máy "Sẵn sàng" − số máy bị đơn giữ chỗ còn
 
 ## Lưu ý
 Dữ liệu chỉ nằm trong trình duyệt và theo từng địa chỉ (origin): mở bằng `localhost:8765` và `127.0.0.1:8765` là hai kho dữ liệu khác nhau. Hãy xuất file sao lưu thường xuyên.
+
+## Theo thiết kế Google Sheet của shop
+- **Bảng giá theo số ngày**: giá 6 tiếng (nửa ngày) + giá/ngày theo bậc (1 ngày, 2 ngày, từ 3 ngày). Mỗi đơn có "Số ngày tính tiền" (bước 0,5) và có thể sửa tay tổng tiền cho từng khách.
+- **Từng máy cụ thể** (VD Canon R50 (1), (2), (3)): đơn gán vào 1 máy, lịch lọc theo máy, mỗi máy có chi phí đầu tư, giá bán lại → tính hoà vốn.
+- **Trạng thái như sheet**: Đã cọc giữ lịch / Đặt lịch không cọc / Đang thuê / Đã thuê / Đã huỷ (có "tiền giữ lại" tính vào doanh thu).
+- **Cọc**: cọc giữ lịch (trừ vào tiền thuê) và cọc khi lấy máy (tiền / đồ: laptop, iPad… / CCCD).
+- **Báo cáo** theo tháng lấy máy (cột "Ngày lấy máy"): số ca, doanh thu từng máy, dự kiến; bảng hoà vốn từng máy.
+- **Blacklist**: cảnh báo khi tạo đơn nếu trùng SĐT / họ tên.
+
+## Đồng bộ (Dexie Cloud)
+- `js/config.js` chứa địa chỉ database. Đăng nhập bằng email + mã OTP. Ảnh giao/nhận chỉ lưu trên máy chụp.
+- File khoá `dexie-cloud.key` để ngoài repo (`~/.pixie-cloud`). Không commit dữ liệu thật (`*-private.json` đã bị bỏ qua).

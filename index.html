@@ -5,10 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pixie – Quản lý cho thuê máy ảnh</title>
   <meta name="theme-color" content="#f5f3ea">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pixie">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=38">
 </head>
 <body>
   <div class="app">
@@ -24,26 +29,36 @@
         <a href="#/orders" data-nav="orders" data-short="Đơn"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/></svg><span>Đơn thuê</span></a>
         <a href="#/assets" data-nav="assets" data-short="Tài sản"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Tài sản</span></a>
         <div class="nav-label">Quản lý</div>
+        <a href="#/reports" data-nav="reports" data-short="Báo cáo"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Báo cáo</span></a>
         <a href="#/customers" data-nav="customers" data-short="Khách"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c1.8.7 3 2.7 3 5.5"/></svg><span>Khách hàng</span></a>
+        <a href="#/blacklist" data-nav="blacklist" data-short="Blacklist" class="nav-mobile-hide"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg><span>Blacklist</span></a>
         <div class="nav-label">Hệ thống</div>
-        <a href="#/settings" data-nav="settings" data-short="Cài đặt"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h9M19 6h1M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="16" cy="6" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="18" r="2.2"/></svg><span>Cài đặt & sao lưu</span></a>
+        <a href="#/settings" data-nav="settings" data-short="Cài đặt"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h9M19 6h1M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="16" cy="6" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="18" r="2.2"/></svg><span>Cài đặt</span></a>
       </nav>
-      <div class="side-foot">Dữ liệu lưu trên trình duyệt này.<br>Nhớ sao lưu thường xuyên.</div>
+      <div class="side-foot" id="syncFoot">Dữ liệu lưu trên trình duyệt này.<br>Nhớ sao lưu thường xuyên.</div>
     </aside>
     <main id="main"><div class="empty">Đang tải…</div></main>
   </div>
 
-  <!-- Dexie (IndexedDB wrapper). Cần mạng lần đầu để tải; có thể tải file về js/vendor để dùng offline. -->
-  <script src="https://unpkg.com/dexie@4.0.8/dist/dexie.min.js"></script>
-  <script src="js/ui.js?v=3"></script>
-  <script src="js/db.js?v=3"></script>
-  <script src="js/views-home.js?v=3"></script>
-  <script src="js/views-calendar.js?v=3"></script>
-  <script src="js/views-orders.js?v=3"></script>
-  <script src="js/views-flow.js?v=3"></script>
-  <script src="js/views-assets.js?v=3"></script>
-  <script src="js/views-customers.js?v=3"></script>
-  <script src="js/views-settings.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <!-- Dexie (IndexedDB) + Dexie Cloud (đồng bộ). Cần mạng lần đầu để tải. -->
+  <script src="https://unpkg.com/dexie@4.4.7/dist/dexie.min.js"></script>
+  <script src="https://unpkg.com/rxjs@7.8.2/dist/bundles/rxjs.umd.min.js"></script>
+  <script src="https://unpkg.com/dexie-cloud-addon@4.4.16/dist/umd/dexie-cloud-addon.min.js"></script>
+  <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+  <script src="js/banks.js?v=9"></script>
+  <script src="js/vietqr.js?v=9"></script>
+  <script src="js/config.js?v=9"></script>
+  <script src="js/ui.js?v=25"></script>
+  <script src="js/db.js?v=36"></script>
+  <script src="js/views-home.js?v=26"></script>
+  <script src="js/views-calendar.js?v=35"></script>
+  <script src="js/views-orders.js?v=33"></script>
+  <script src="js/views-flow.js?v=9"></script>
+  <script src="js/views-assets.js?v=30"></script>
+  <script src="js/views-customers.js?v=33"></script>
+  <script src="js/views-reports.js?v=30"></script>
+  <script src="js/notify.js?v=1"></script>
+  <script src="js/views-settings.js?v=37"></script>
+  <script src="js/app.js?v=37"></script>
 </body>
 </html>

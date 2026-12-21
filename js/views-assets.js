@@ -10,7 +10,7 @@ async function viewAssets() {
   render(`
     <div class="page-head"><h1>Tài sản</h1><a class="btn primary" href="#/assets/new">+ Thêm tài sản</a></div>
     <div class="toolbar"><input class="search grow" id="q" placeholder="Tìm theo tên, SKU, danh mục"></div>
-    <div class="card no-pad"><table class="table">
+    <div class="card no-pad"><table class="table m-cards asset-table">
       <thead><tr><th>Sản phẩm</th><th>Danh mục</th><th>Giá thuê</th><th class="num">Tổng máy</th><th class="num">Trống lúc này</th><th class="num">Bảo trì</th></tr></thead>
       <tbody id="rows"></tbody></table></div>`);
 
@@ -25,7 +25,7 @@ async function viewAssets() {
         <td><b>${esc(p.name)}</b><div class="muted">${esc(p.sku)}</div></td>
         <td>${esc(p.category || '—')}</td>
         <td>${pricingText(p.pricing)}</td>
-        <td class="num">${us.filter(u => u.status !== 'retired' && u.status !== 'lost').length}</td>
+        <td class="num">${us.filter(u => !['retired', 'lost', 'sold'].includes(u.status)).length}</td>
         <td class="num"><span class="${a.free ? 'ok-text' : 'err-text'}">${a.free}</span></td>
         <td class="num">${maint || '—'}</td></tr>`;
     }).join('') : `<tr><td colspan="6" class="empty">${products.length ? 'Không tìm thấy.' : 'Chưa có tài sản. <a href="#/assets/new">Thêm máy đầu tiên</a>.'}</td></tr>`;
@@ -39,11 +39,15 @@ async function viewAssets() {
 async function viewProductForm(id) {
   let p;
   if (id) {
-    p = await db.products.get(+id);
+    p = await db.products.get(id);
     if (!p) return emptyPage('Không tìm thấy tài sản.', '#/assets');
   } else {
-    p = { name: '', sku: '', category: '', description: '', pricing: { stepPrice: 0, stepUnit: 'day', baseHours: null, basePrice: 0 }, buyPrice: 0, compensation: 0, buyDate: null, accessories: [] };
+    p = { name: '', sku: '', category: '', description: '', pricing: { mode: 'days', halfDay: 0, tiers: [{ minDays: 1, perDay: 0 }, { minDays: 2, perDay: 0 }, { minDays: 3, perDay: 0 }] }, buyPrice: 0, compensation: 0, buyDate: null, accessories: [] };
   }
+  // Giá kiểu cũ → chuyển sang bảng giá theo ngày để sửa
+  const pr0 = p.pricing && p.pricing.mode === 'days' ? p.pricing
+    : { mode: 'days', halfDay: (p.pricing && p.pricing.basePrice) || 0, tiers: [{ minDays: 1, perDay: (p.pricing && p.pricing.stepPrice) || 0 }] };
+  const tiers = (pr0.tiers || []).map(t => ({ ...t }));
   const cats = [...new Set((await db.products.toArray()).map(x => x.category).filter(Boolean))];
   const accs = (p.accessories || []).map(a => ({ ...a }));
   let skuTouched = !!id;
@@ -63,16 +67,11 @@ async function viewProductForm(id) {
           <div id="accs"></div></section>
       </div>
       <div class="col">
-        <section class="card"><h3>Giá thuê</h3>
-          <div class="row2">
-            <label>Giá mỗi kỳ *<input id="stepPrice" data-money inputmode="numeric" value="${fmtMoneyInput(p.pricing.stepPrice)}" placeholder="VD: 450.000"></label>
-            <label>Kỳ tính<select id="stepUnit"><option value="day">Ngày (24 giờ)</option><option value="hour">Giờ</option></select></label>
-          </div>
-          <div class="sub">Mốc giá đầu <small class="muted">(tuỳ chọn – VD thuê nửa ngày)</small></div>
-          <div class="row2">
-            <label>Số giờ đầu<input id="baseHours" type="number" min="0" value="${p.pricing.baseHours || ''}" placeholder="VD: 12"></label>
-            <label>Giá mốc đầu<input id="basePrice" data-money inputmode="numeric" value="${fmtMoneyInput(p.pricing.basePrice)}" placeholder="VD: 300.000"></label>
-          </div>
+        <section class="card"><h3>Bảng giá</h3>
+          <label>Giá ${HALF_DAY_HOURS} tiếng (nửa ngày)<input id="halfDay" data-money inputmode="numeric" value="${fmtMoneyInput(pr0.halfDay)}" placeholder="VD: 100.000"></label>
+          <div class="sub">Giá mỗi ngày theo số ngày thuê</div>
+          <div id="tiers"></div>
+          <button type="button" class="btn sm" id="addTier">+ Thêm bậc</button>
           <div class="hint" id="priceHint"></div>
         </section>
         <section class="card"><h3>Giá trị tài sản</h3>
@@ -90,7 +89,23 @@ async function viewProductForm(id) {
       </div>
     </form>`);
 
-  $('#stepUnit').value = p.pricing.stepUnit || 'day';
+  const drawTiers = () => {
+    $('#tiers').innerHTML = tiers.map((t, i) => `
+      <div class="charge row tier">
+        <span class="muted">Từ</span><input class="mini" data-tmin="${i}" type="number" min="1" value="${t.minDays}">
+        <span class="muted">ngày</span><input class="grow" data-tday="${i}" data-money inputmode="numeric" value="${fmtMoneyInput(t.perDay)}" placeholder="Giá/ngày">
+        <button type="button" class="icon-btn" data-trm="${i}">×</button>
+      </div>`).join('');
+    hint();
+  };
+  $('#addTier').onclick = () => { tiers.push({ minDays: (tiers.length ? tiers[tiers.length - 1].minDays : 0) + 1, perDay: 0 }); drawTiers(); };
+  $('#tiers').addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset.tmin) tiers[+t.dataset.tmin].minDays = Math.max(1, parseInt(t.value, 10) || 1);
+    if (t.dataset.tday) tiers[+t.dataset.tday].perDay = parseMoney(t.value);
+    hint();
+  });
+  $('#tiers').addEventListener('click', e => { const b = e.target.closest('[data-trm]'); if (b) { tiers.splice(+b.dataset.trm, 1); drawTiers(); } });
   const drawAccs = () => {
     $('#accs').innerHTML = accs.length ? accs.map((a, i) => `
       <div class="charge row">
@@ -111,19 +126,17 @@ async function viewProductForm(id) {
   drawAccs();
 
   const readPricing = () => ({
-    stepPrice: parseMoney($('#stepPrice').value),
-    stepUnit: $('#stepUnit').value,
-    baseHours: parseInt($('#baseHours').value, 10) || null,
-    basePrice: parseMoney($('#basePrice').value),
+    mode: 'days',
+    halfDay: parseMoney($('#halfDay').value),
+    tiers: tiers.filter(t => t.perDay > 0).map(t => ({ minDays: t.minDays, perDay: t.perDay })).sort((a, b) => a.minDays - b.minDays),
   });
-  const hint = () => {
+  function hint() {
     const pr = readPricing();
-    if (!pr.stepPrice) { $('#priceHint').textContent = 'Nhập giá để xem ví dụ.'; return; }
-    $('#priceHint').innerHTML = `Ví dụ: thuê 12 giờ = <b>${money(calcPrice(pr, 12 * HOUR))}</b> · 1 ngày = <b>${money(calcPrice(pr, DAY))}</b> · 2 ngày = <b>${money(calcPrice(pr, 2 * DAY))}</b> · 3 ngày = <b>${money(calcPrice(pr, 3 * DAY))}</b>`;
-  };
-  ['#stepPrice', '#basePrice', '#baseHours'].forEach(s => $(s).addEventListener('input', hint));
-  $('#stepUnit').addEventListener('change', hint);
-  hint();
+    if (!pr.tiers.length) { $('#priceHint').textContent = 'Nhập giá để xem ví dụ.'; return; }
+    $('#priceHint').innerHTML = 'Ví dụ: ' + [0.5, 1, 1.5, 2, 3, 4].map(d => `${daysText(d)} = <b>${money(calcPriceDays(pr, d))}</b>`).join(' · ');
+  }
+  $('#halfDay').addEventListener('input', hint);
+  drawTiers();
   $('#sku').addEventListener('input', () => { skuTouched = true; });
   $('#name').addEventListener('input', () => { if (!skuTouched) $('#sku').value = slugSku($('#name').value); });
 
@@ -133,7 +146,7 @@ async function viewProductForm(id) {
     const sku = slugSku($('#sku').value || name);
     if (!name) return toast('Nhập tên sản phẩm.', 'err');
     const pricing = readPricing();
-    if (!pricing.stepPrice) return toast('Nhập giá thuê mỗi kỳ.', 'err');
+    if (!pricing.tiers.length) return toast('Nhập giá thuê mỗi ngày.', 'err');
     const dup = await db.products.where('sku').equals(sku).first();
     if (dup && dup.id !== p.id) return toast('SKU đã tồn tại, hãy đổi mã khác.', 'err');
 
@@ -155,7 +168,7 @@ async function viewProductForm(id) {
       data.createdAt = Date.now();
       await db.transaction('rw', db.products, db.units, async () => {
         pid = await db.products.add(data);
-        await db.units.bulkAdd(Array.from({ length: qty }, (_, i) => ({ productId: pid, code: `${sku}-${String(i + 1).padStart(3, '0')}`, status: 'available', note: '' })));
+        await db.units.bulkAdd(Array.from({ length: qty }, (_, i) => ({ productId: pid, code: `${sku}-${String(i + 1).padStart(3, '0')}`, label: qty > 1 ? `${name} (${i + 1})` : name, status: 'available', note: '', costs: data.buyPrice ? [{ name: 'Máy', amount: data.buyPrice }] : [] })));
       });
     }
     toast('Đã lưu tài sản');
@@ -165,7 +178,7 @@ async function viewProductForm(id) {
 
 /* ================= Chi tiết ================= */
 async function viewProductDetail(id) {
-  const p = await db.products.get(+id);
+  const p = await db.products.get(id);
   if (!p) return emptyPage('Không tìm thấy tài sản.', '#/assets');
   const units = await db.units.where('productId').equals(p.id).toArray();
   const now = Date.now();
@@ -173,21 +186,33 @@ async function viewProductDetail(id) {
   const active = orders.filter(o => isBlocking(o, now)).sort((a, b) => a.startAt - b.startAt);
   const av = (await availability([p.id], now, now + MIN))[p.id];
 
-  // Doanh thu & tỷ lệ khai thác 90 ngày
-  const revenue = orders.filter(o => ['completed', 'returned'].includes(o.status))
-    .reduce((a, o) => a + o.items.filter(i => i.productId === p.id).reduce((x, i) => x + (i.price || 0), 0), 0);
+  // Doanh thu theo từng máy (gồm cả tiền giữ lại khi huỷ) & tỷ lệ khai thác 90 ngày
+  const unitRev = {};
+  let revenue = 0;
+  orders.forEach(o => {
+    const r = orderRevenue(o);
+    if (!r) return;
+    Object.entries(revenueByUnit(o, r)).forEach(([k, v]) => {
+      const it = o.items.find(i => (i.unitId || 'p:' + i.productId) === k);
+      if (!it || it.productId !== p.id) return;
+      unitRev[k] = (unitRev[k] || 0) + v;
+      revenue += v;
+    });
+  });
   const from90 = now - 90 * DAY;
   let busy = 0;
   orders.filter(o => ['rented', 'returned', 'completed'].includes(o.status)).forEach(o => {
     const s = Math.max(from90, o.handover ? o.handover.at : o.startAt);
-    const e = Math.min(now, o.ret ? o.ret.at : Math.max(o.endAt, now));
+    const e = Math.min(now, o.ret ? o.ret.at : o.status === 'rented' ? Math.max(o.endAt, now) : o.endAt);
     const qty = o.items.filter(i => i.productId === p.id).reduce((a, i) => a + i.qty, 0);
     if (e > s) busy += (e - s) * qty;
   });
-  const activeUnits = units.filter(u => !['lost', 'retired'].includes(u.status)).length || 1;
+  const activeUnits = units.filter(u => !['lost', 'retired', 'sold'].includes(u.status)).length || 1;
   const util = Math.min(100, Math.round(busy / (activeUnits * 90 * DAY) * 100));
-  const invest = (p.buyPrice || 0) * units.length;
-  const roi = invest ? Math.round(revenue / invest * 100) : null;
+  const invest = units.reduce((a, u) => a + (unitInvest(u) || p.buyPrice || 0), 0);
+  const sold = units.reduce((a, u) => a + (u.soldPrice || 0), 0);
+  const roi = invest ? Math.round((revenue + sold) / invest * 100) : null;
+  units.sort((a, b) => unitLabel(a).localeCompare(unitLabel(b), 'vi'));
 
   render(`
     <div class="page-head"><div><a class="back" href="#/assets">‹ Tài sản</a><h1>${esc(p.name)}</h1></div>
@@ -195,8 +220,8 @@ async function viewProductDetail(id) {
     <div class="stats">
       <div class="stat"><small>Trống lúc này</small><b>${av.free}/${av.total}</b></div>
       <div class="stat"><small>Khai thác 90 ngày</small><b>${util}%</b></div>
-      <div class="stat"><small>Doanh thu đã thu</small><b>${moneyShort(revenue)}</b></div>
-      <div class="stat"><small>Hoàn vốn</small><b>${roi === null ? '—' : roi + '%'}</b></div>
+      <div class="stat"><small>Doanh thu</small><b>${moneyShort(revenue)}</b></div>
+      <div class="stat"><small>Đã thu về / vốn</small><b>${roi === null ? '—' : roi + '%'}</b></div>
     </div>
     <div class="grid2">
       <div class="col">
@@ -215,24 +240,34 @@ async function viewProductDetail(id) {
           ${active.length ? active.map(o => orderRow(o, 'startAt', 'Nhận')).join('') : '<div class="empty sm">Không có.</div>'}</section>
       </div>
       <div class="col">
-        <section class="card"><div class="row between"><h3>Từng máy (${units.length})</h3><button class="btn sm" id="addUnit">+ Thêm 1 máy</button></div>
-          <table class="table compact"><tbody>
-          ${units.map(u => `<tr><td><b>${esc(u.code)}</b>${u.note ? `<div class="muted">${esc(u.note)}</div>` : ''}</td>
-            <td><select data-unit="${u.id}">${Object.entries(UNIT_STATUS).map(([k, l]) => `<option value="${k}" ${k === u.status ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`).join('')}
+        <section class="card no-pad"><div class="row between card-head"><h3>Từng máy (${units.length})</h3><button class="btn sm" id="addUnit">+ Thêm 1 máy</button></div>
+          <table class="table compact units-table"><thead><tr><th>Máy</th><th class="num">Đầu tư</th><th class="num">Thu về</th><th class="num">Còn thiếu</th><th>Tình trạng</th></tr></thead><tbody>
+          ${units.map(u => {
+            const inv = unitInvest(u) || p.buyPrice || 0;
+            const got = (unitRev[u.id] || 0) + (u.soldPrice || 0);
+            const gap = inv - got;
+            return `<tr><td><a href="javascript:void 0" data-edit-unit="${u.id}"><b>${esc(unitLabel(u))}</b></a>${u.note ? `<div class="muted">${esc(u.note)}</div>` : ''}
+              ${u.soldPrice ? `<div class="muted">Đã bán ${money(u.soldPrice)}</div>` : ''}</td>
+              <td class="num">${inv ? money(inv) : '—'}</td>
+              <td class="num">${money(got)}</td>
+              <td class="num">${inv ? (gap <= 0 ? '<span class="ok-text">Đã hoà vốn</span>' : money(gap)) : '—'}</td>
+              <td><select data-unit="${u.id}">${Object.entries(UNIT_STATUS).map(([k, l]) => `<option value="${k}" ${k === u.status ? 'selected' : ''}>${l}</option>`).join('')}</select></td></tr>`;
+          }).join('')}
           </tbody></table>
-          <div class="hint">Máy "Đang bảo trì", "Đã mất", "Ngừng cho thuê" không được tính vào số máy trống.</div>
+          <div class="hint card-foot">Bấm tên máy để sửa chi phí đầu tư, giá bán lại. Máy "Bảo trì", "Đã mất", "Ngừng cho thuê", "Đã bán" không được xếp vào đơn mới.</div>
         </section>
       </div>
     </div>`);
 
+  $$('[data-edit-unit]').forEach(a => a.onclick = () => editUnit(units.find(u => u.id === a.dataset.editUnit), () => viewProductDetail(p.id)));
   $$('[data-unit]').forEach(sel => sel.onchange = async () => {
-    await db.units.update(+sel.dataset.unit, { status: sel.value, note: sel.value === 'available' ? '' : `${UNIT_STATUS[sel.value]} từ ${fmtDate(Date.now())}` });
+    await db.units.update(sel.dataset.unit, { status: sel.value, note: sel.value === 'available' ? '' : `${UNIT_STATUS[sel.value]} từ ${fmtDate(Date.now())}` });
     toast('Đã cập nhật tình trạng máy');
     viewProductDetail(p.id);
   });
   $('#addUnit').onclick = async () => {
     const max = units.reduce((m, u) => Math.max(m, parseInt((u.code.match(/(\d+)$/) || [])[1], 10) || 0), 0);
-    await db.units.add({ productId: p.id, code: `${p.sku}-${String(max + 1).padStart(3, '0')}`, status: 'available', note: '' });
+    await db.units.add({ productId: p.id, code: `${p.sku}-${String(max + 1).padStart(3, '0')}`, label: `${p.name} (${units.length + 1})`, status: 'available', note: '', costs: [] });
     toast('Đã thêm máy');
     viewProductDetail(p.id);
   };
@@ -243,4 +278,51 @@ async function viewProductDetail(id) {
     toast('Đã xoá tài sản');
     location.hash = '#/assets';
   };
+}
+
+/* ---- Sửa 1 máy: tên, chi phí đầu tư (từng món), giá bán lại ---- */
+function editUnit(u, done) {
+  const costs = (u.costs || []).map(c => ({ ...c }));
+  const m = modal(`<h3>${esc(unitLabel(u))}</h3>
+    <label>Tên máy<input id="uLabel" value="${esc(unitLabel(u))}"></label>
+    <div class="sub">Chi phí đầu tư</div>
+    <div id="costs"></div>
+    <button type="button" class="btn sm" id="addCost">+ Thêm món</button>
+    <div class="row between total-line"><span>Tổng đầu tư</span><b id="costSum"></b></div>
+    <div class="row2 mt">
+      <label>Giá bán lại <small class="muted">(nếu đã bán)</small><input id="uSold" data-money inputmode="numeric" value="${fmtMoneyInput(u.soldPrice)}"></label>
+      <label>Ngày bán<input id="uSoldAt" type="date" value="${toInputDate(u.soldAt)}"></label>
+    </div>
+    <label>Ghi chú<input id="uNote" value="${esc(u.note || '')}"></label>
+    <div class="row end"><button class="btn" data-close>Huỷ</button><button class="btn primary" id="uSave">Lưu</button></div>`, { wide: true });
+  const draw = () => {
+    $('#costs', m.el).innerHTML = costs.map((c, i) => `<div class="charge row">
+      <input class="grow" data-cn="${i}" value="${esc(c.name)}" placeholder="VD: Body + lens, Thẻ nhớ, Pin…">
+      <input data-ca="${i}" data-money inputmode="numeric" value="${fmtMoneyInput(c.amount)}" placeholder="Giá tiền">
+      <button type="button" class="icon-btn" data-cr="${i}">×</button></div>`).join('') || '<div class="empty sm">Chưa có chi phí.</div>';
+    sum();
+  };
+  const sum = () => { $('#costSum', m.el).textContent = money(costs.reduce((a, c) => a + (c.amount || 0), 0)); };
+  $('#costs', m.el).addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset.cn) costs[+t.dataset.cn].name = t.value;
+    if (t.dataset.ca) { costs[+t.dataset.ca].amount = parseMoney(t.value); sum(); }
+  });
+  $('#costs', m.el).addEventListener('click', e => { const b = e.target.closest('[data-cr]'); if (b) { costs.splice(+b.dataset.cr, 1); draw(); } });
+  $('#addCost', m.el).onclick = () => { costs.push({ name: '', amount: 0 }); draw(); };
+  $('#uSave', m.el).onclick = async () => {
+    const soldPrice = parseMoney($('#uSold', m.el).value) || 0;
+    const patch = {
+      label: $('#uLabel', m.el).value.trim() || u.code,
+      costs: costs.filter(c => c.name.trim() || c.amount).map(c => ({ name: c.name.trim(), amount: c.amount || 0 })),
+      soldPrice, soldAt: fromInputDate($('#uSoldAt', m.el).value) || (soldPrice ? Date.now() : null),
+      note: $('#uNote', m.el).value.trim(),
+    };
+    if (soldPrice && u.status !== 'sold') patch.status = 'sold';
+    await db.units.update(u.id, patch);
+    m.close();
+    toast('Đã lưu máy');
+    done();
+  };
+  draw();
 }

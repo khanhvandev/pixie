@@ -7,7 +7,7 @@ async function savePhotos(orderId, kind, list) {
 
 /* ================= Giao đồ ================= */
 async function viewHandover(id) {
-  const o = await db.orders.get(+id);
+  const o = await db.orders.get(id);
   if (!o) return emptyPage('Không tìm thấy đơn.', '#/orders');
   if (o.status !== 'confirmed') {
     toast(o.status === 'held' || o.status === 'draft' ? 'Hãy xác nhận đơn trước khi giao.' : 'Đơn này không ở bước giao đồ.', 'err');
@@ -29,7 +29,7 @@ async function viewHandover(id) {
           ${o.otherCollateral ? `<div>${esc(o.otherCollateral)}</div>` : ''}</div>` : ''}
         <section class="card"><h3>Kiểm tra máy khi giao</h3>
           ${o.items.map((it, i) => `<div class="item">
-            <div class="row between"><b>${esc(it.name)}</b><span>×${it.qty}</span></div>
+            <div class="row between"><b>${esc(it.unitLabel || it.name)}</b><span>×${it.qty}</span></div>
             <label class="check"><input type="checkbox" data-dmg="${i}"> Có vết xước / hỏng sẵn</label>
             <input class="dmg-note hidden" data-note="${i}" placeholder="VD: xước nhẹ góc trái, LCD có dán cường lực">
           </div>`).join('')}
@@ -83,7 +83,7 @@ async function viewHandover(id) {
 
 /* ================= Nhận lại & thanh toán ================= */
 async function viewSettle(id) {
-  const o = await db.orders.get(+id);
+  const o = await db.orders.get(id);
   if (!o) return emptyPage('Không tìm thấy đơn.', '#/orders');
   if (o.status !== 'rented') { toast('Đơn này không ở bước nhận lại.', 'err'); location.hash = '#/orders/' + o.id; return; }
   const s = await getSettings();
@@ -93,6 +93,7 @@ async function viewSettle(id) {
   const lateMs = now - o.endAt;
   const isLate = lateMs > (Number(s.lateGraceMin) || 0) * MIN;
   const depositUsed = o.deposit.received ? (o.deposit.amount || 0) : 0;
+  const bookingUsed = o.bookingDeposit && o.bookingDeposit.received ? (o.bookingDeposit.amount || 0) : 0;
   const charges = [];
 
   render(`
@@ -102,7 +103,7 @@ async function viewSettle(id) {
       <div class="col">
         <section class="card"><h3>Đồ nhận lại</h3>
           ${o.items.map((it, i) => `<div class="item">
-            <div class="row between"><b>${esc(it.name)}</b><span>×${it.qty}</span></div>
+            <div class="row between"><b>${esc(it.unitLabel || it.name)}</b><span>×${it.qty}</span></div>
             <div class="row2">
               <label>Hỏng <small class="muted">(về kho, chờ sửa)</small><input data-damaged="${i}" type="number" min="0" max="${it.qty}" value="0"></label>
               <label>Mất <small class="muted">(trừ khỏi tồn)</small><input data-lost="${i}" type="number" min="0" max="${it.qty}" value="0"></label>
@@ -131,7 +132,7 @@ async function viewSettle(id) {
         </section>
         <div class="row end"><a class="btn" href="#/orders/${o.id}">Quay lại</a><button class="btn primary" id="btnDone">Hoàn tất nhận lại</button></div>
       </div>
-      <div class="col"><div id="inv"></div><button class="btn grow" id="btnCopy">Sao chép hoá đơn</button></div>
+      <div class="col"><div id="inv"></div><div class="row"><button class="btn primary grow" id="btnImg">Lưu ảnh hoá đơn</button><button class="btn" id="btnCopy">Sao chép chữ</button></div></div>
     </div>`);
 
   const photos = photoPicker($('#photos'));
@@ -151,8 +152,8 @@ async function viewSettle(id) {
   const settlement = () => {
     const chargesTotal = charges.reduce((a, c) => a + (c.amount || 0), 0);
     const tip = parseMoney($('#tip').value);
-    const due = o.rentTotal + chargesTotal - depositUsed;
-    return { charges: charges.map(c => ({ ...c })), chargesTotal, tip, depositUsed, due, revenue: o.rentTotal + chargesTotal + tip };
+    const due = o.rentTotal + chargesTotal - bookingUsed - depositUsed;
+    return { charges: charges.map(c => ({ ...c })), chargesTotal, tip, bookingUsed, depositUsed, due, revenue: o.rentTotal + chargesTotal + tip };
   };
 
   const drawCalc = () => {
@@ -160,7 +161,8 @@ async function viewSettle(id) {
     $('#calc').innerHTML = `
       <div class="row between line"><span>Tiền thuê</span><span>${money(o.rentTotal)}</span></div>
       <div class="row between line"><span>Phụ phí</span><span>${money(st.chargesTotal)}</span></div>
-      <div class="row between line"><span>Trừ tiền cọc ${o.deposit.amount && !o.deposit.received ? '<small class="err-text">(chưa nhận cọc)</small>' : ''}</span><span>−${money(st.depositUsed)}</span></div>
+      ${bookingUsed ? `<div class="row between line"><span>Trừ cọc giữ lịch</span><span>−${money(bookingUsed)}</span></div>` : ''}
+      <div class="row between line"><span>Trừ tiền cọc lấy máy ${o.deposit.amount && !o.deposit.received ? '<small class="err-text">(chưa nhận cọc)</small>' : ''}</span><span>−${money(st.depositUsed)}</span></div>
       <div class="row between total-line"><span>${st.due >= 0 ? 'Khách còn phải trả' : 'Shop hoàn lại khách'}</span><b>${money(Math.abs(st.due))}</b></div>`;
     $('#ckMoneyText').textContent = st.due >= 0 ? `Đã thu ${money(st.due)}` : `Đã hoàn lại khách ${money(-st.due)}`;
     $('#inv').innerHTML = buildInvoice({ ...o, settlement: st }, s, 'final').html;
@@ -189,7 +191,9 @@ async function viewSettle(id) {
     for (let i = charges.length - 1; i >= 0; i--) if (charges[i].auto) charges.splice(i, 1);
     const st = readState();
     if (isLate) {
-      const extra = o.items.reduce((a, it) => a + (calcPrice(it.pricing, now - o.startAt) - calcPrice(it.pricing, o.endAt - o.startAt)) * it.qty, 0);
+      const extra = o.items.reduce((a, it) => a + (it.pricing && it.pricing.mode === 'days'
+        ? calcPriceDays(it.pricing, billingDays(now - o.startAt)) - calcPriceDays(it.pricing, billingDays(o.endAt - o.startAt))
+        : calcPrice(it.pricing, now - o.startAt) - calcPrice(it.pricing, o.endAt - o.startAt)) * it.qty, 0);
       if (extra > 0) charges.push({ type: 'late', amount: extra, note: `Trễ ${durText(lateMs)}`, auto: true });
     }
     st.items.forEach((x, i) => {
@@ -206,6 +210,7 @@ async function viewSettle(id) {
   };
   $('#tip').addEventListener('input', drawCalc);
   $('#btnCopy').onclick = () => copyText(buildInvoice({ ...o, settlement: settlement() }, s, 'final').text);
+  $('#btnImg').onclick = () => saveInvoiceImage($('#inv .invoice'), `${o.code}-thanh-toan`);
 
   $('#btnDone').onclick = async () => {
     if (!$('#ckItems').checked) return toast('Hãy kiểm và tick "Đã nhận lại đồ".', 'err');
@@ -224,7 +229,8 @@ async function viewSettle(id) {
       // Cập nhật tình trạng máy: mất → lost, hỏng → maintenance
       for (let i = 0; i < o.items.length; i++) {
         const it = o.items[i], x = state.items[i];
-        const avail = await db.units.where('productId').equals(it.productId).filter(u => u.status === 'available').toArray();
+        const avail = it.unitId ? [await db.units.get(it.unitId)].filter(Boolean)
+          : await db.units.where('productId').equals(it.productId).filter(u => u.status === 'available').toArray();
         let k = 0;
         for (let n = 0; n < x.lost && k < avail.length; n++, k++) await db.units.update(avail[k].id, { status: 'lost', note: `Mất trong đơn ${o.code}` });
         for (let n = 0; n < x.damaged && k < avail.length; n++, k++) await db.units.update(avail[k].id, { status: 'maintenance', note: `Hỏng trong đơn ${o.code}` });

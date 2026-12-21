@@ -153,3 +153,70 @@ function photoPicker(container, max = 5) {
 function emptyPage(msg, back = '#/') {
   render(`<div class="card empty">${esc(msg)}<br><a href="${back}">‹ Quay lại</a></div>`);
 }
+
+/* ---------- Lưu ảnh hoá đơn (gửi khách qua Zalo/Messenger) ---------- */
+let _h2c;
+function loadHtml2canvas() {
+  if (window.html2canvas) return Promise.resolve(window.html2canvas);
+  return _h2c || (_h2c = new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js';
+    sc.onload = () => res(window.html2canvas);
+    sc.onerror = () => { _h2c = null; rej(new Error('Không tải được thư viện chụp ảnh (cần mạng).')); };
+    document.head.appendChild(sc);
+  }));
+}
+async function saveInvoiceImage(el, name) {
+  if (!el) return;
+  try {
+    const h2c = await loadHtml2canvas();
+    const canvas = await h2c(el, { backgroundColor: '#fffefa', scale: 2 });
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    const file = new File([blob], name + '.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      await navigator.share({ files: [file], title: name });
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = file.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      toast('Đã lưu ảnh hoá đơn');
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    toast(err.message || 'Không lưu được ảnh', 'err');
+  }
+}
+
+/* ---------- Phân trang dùng chung ---------- */
+const PAGE_SIZES = [20, 50, 100];
+function pageSize(key) { const n = +localStorage.getItem('pixie-pagesize:' + key); return PAGE_SIZES.includes(n) ? n : 20; }
+/** Ghi trang hiện tại lên địa chỉ (không render lại) để bấm Back quay về đúng trang */
+function rememberPage(page) {
+  const [path, qs] = location.hash.split('?');
+  const p = new URLSearchParams(qs || '');
+  if (page > 1) p.set('page', page); else p.delete('page');
+  const s = p.toString();
+  history.replaceState(null, '', path + (s ? '?' + s : ''));
+}
+/** Vẽ thanh phân trang vào el; onGo(page, size) được gọi khi người dùng đổi trang / số dòng */
+function drawPager(el, { total, page, size, key }, onGo) {
+  const pages = Math.max(1, Math.ceil(total / size));
+  if (total <= PAGE_SIZES[0]) { el.innerHTML = total ? `<span class="muted">${total} mục</span>` : ''; return; }
+  const nums = [];
+  for (let i = 1; i <= pages; i++) {
+    if (i === 1 || i === pages || Math.abs(i - page) <= 1) nums.push(i);
+    else if (nums[nums.length - 1] !== '…') nums.push('…');
+  }
+  const from = (page - 1) * size + 1, to = Math.min(total, page * size);
+  el.innerHTML = `
+    <span class="muted">${from}–${to} / ${total}</span>
+    <div class="pager-nums">
+      <button class="pg" data-pg="${page - 1}" ${page <= 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button>
+      ${nums.map(n => n === '…' ? '<span class="pg-gap">…</span>' : `<button class="pg ${n === page ? 'on' : ''}" data-pg="${n}">${n}</button>`).join('')}
+      <button class="pg" data-pg="${page + 1}" ${page >= pages ? 'disabled' : ''} aria-label="Trang sau">›</button>
+    </div>
+    <select class="pg-size" aria-label="Số dòng mỗi trang">${PAGE_SIZES.map(n => `<option value="${n}" ${n === size ? 'selected' : ''}>${n} / trang</option>`).join('')}</select>`;
+  el.onclick = e => { const b = e.target.closest('[data-pg]'); if (b && !b.disabled) onGo(+b.dataset.pg, size); };
+  el.querySelector('.pg-size').onchange = e => { const n = +e.target.value; localStorage.setItem('pixie-pagesize:' + key, n); onGo(1, n); };
+}

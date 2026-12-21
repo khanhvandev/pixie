@@ -6,18 +6,20 @@ const routes = [
   [/^calendar$/, viewCalendar],
   [/^orders$/, viewOrders],
   [/^orders\/new$/, viewOrderForm],
-  [/^orders\/(\d+)$/, viewOrderDetail],
-  [/^orders\/(\d+)\/edit$/, viewOrderForm],
-  [/^orders\/(\d+)\/handover$/, viewHandover],
-  [/^orders\/(\d+)\/settle$/, viewSettle],
+  [/^orders\/([^/]+)$/, viewOrderDetail],
+  [/^orders\/([^/]+)\/edit$/, viewOrderForm],
+  [/^orders\/([^/]+)\/handover$/, viewHandover],
+  [/^orders\/([^/]+)\/settle$/, viewSettle],
   [/^assets$/, viewAssets],
   [/^assets\/new$/, viewProductForm],
-  [/^assets\/(\d+)$/, viewProductDetail],
-  [/^assets\/(\d+)\/edit$/, viewProductForm],
+  [/^assets\/([^/]+)$/, viewProductDetail],
+  [/^assets\/([^/]+)\/edit$/, viewProductForm],
   [/^customers$/, viewCustomers],
   [/^customers\/new$/, viewCustomerForm],
-  [/^customers\/(\d+)$/, viewCustomerForm],
-  [/^settings$/, viewSettings],
+  [/^customers\/([^/]+)$/, viewCustomerForm],
+  [/^reports$/, viewReports],
+  [/^blacklist$/, viewBlacklist],
+  [/^settings(?:\/(shop|payment|notifications|data))?$/, viewSettings],
 ];
 
 async function route() {
@@ -27,10 +29,12 @@ async function route() {
   const section = path.split('/')[0];
   $$('.nav a[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === section));
   $$('.modal-wrap').forEach(m => m.remove());
+  // màn nhập liệu: ẩn nút "+" nổi trên điện thoại để không đè nút lưu
+  document.body.classList.toggle('no-fab', /^(orders\/(new|[^/]+\/(edit|handover|settle))|assets\/(new|[^/]+\/edit)|customers\/(new|[^/]+)|settings\/.+)$/.test(path));
   for (const [re, fn] of routes) {
     const m = path.match(re);
     if (!m) continue;
-    try { await fn(m[1], query); }
+    try { await fn(m[1] && decodeURIComponent(m[1]), query); }
     catch (err) {
       console.error(err);
       render(`<div class="card error">Có lỗi: ${esc(err.message)}</div>`);
@@ -42,18 +46,62 @@ async function route() {
 
 window.addEventListener('hashchange', route);
 
+/* ---------- Trạng thái đồng bộ (góc dưới sidebar) ---------- */
+const SYNC_PHASE = {
+  'in-sync': ['ok', 'Đã đồng bộ'],
+  pushing: ['busy', 'Đang gửi lên…'],
+  pulling: ['busy', 'Đang tải về…'],
+  initial: ['busy', 'Đang kết nối…'],
+  'not-in-sync': ['busy', 'Chờ đồng bộ…'],
+  offline: ['off', 'Mất mạng – vẫn lưu trên máy'],
+  error: ['err', 'Lỗi đồng bộ'],
+};
+function syncInfo() {
+  if (!CLOUD_URL) return { cls: 'off', label: 'Chưa bật đồng bộ', who: 'Dữ liệu chỉ nằm trên máy này' };
+  const u = db.cloud.currentUser.value || {};
+  const st = db.cloud.syncState.value || {};
+  const [cls, label] = SYNC_PHASE[st.phase] || ['busy', 'Đang kết nối…'];
+  return { cls, label, who: u.isLoggedIn ? (u.email || u.userId) : 'Chưa đăng nhập', error: st.error && st.error.message };
+}
+function drawSyncFoot() {
+  const i = syncInfo();
+  $('#syncFoot').innerHTML = `<div class="sync-line"><span class="sync-dot ${i.cls}"></span><b>${i.label}</b></div><div class="sync-who">${esc(i.who)}</div>`;
+}
+
+/* Khi máy khác đồng bộ dữ liệu về, vẽ lại các trang chỉ xem (không đụng trang đang nhập liệu) */
+const LIVE_PAGES = /^(|calendar|orders|assets|customers|reports|blacklist|orders\/[^/]+|assets\/[^/]+)$/;
+let liveTimer;
+function onDataChanged() {
+  clearTimeout(liveTimer);
+  liveTimer = setTimeout(() => {
+    const p = location.hash.replace(/^#\/?/, '').split('?')[0];
+    if (/\/(new|edit|handover|settle)$|^orders\/new$|^assets\/new$/.test(p) || !LIVE_PAGES.test(p)) return;
+    if (document.querySelector('.modal-wrap') || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+    route();
+  }, 400);
+}
+
 (async function init() {
-  if (!window.Dexie) {
-    render('<div class="card error">Không tải được thư viện Dexie. Lần đầu mở app cần có mạng (hoặc tải dexie.min.js về thư mục js/vendor và sửa index.html).</div>');
+  if (!window.Dexie || !window.DexieCloud) {
+    render('<div class="card error">Không tải được thư viện Dexie / Dexie Cloud. Lần đầu mở app cần có mạng, hãy kiểm tra kết nối rồi tải lại trang.</div>');
     return;
   }
+  drawSyncFoot();
+  if (CLOUD_URL) {
+    db.cloud.currentUser.subscribe(drawSyncFoot);
+    db.cloud.syncState.subscribe(drawSyncFoot);
+  }
   try {
-    await db.open();
+    await db.open();   // có CLOUD_URL thì sẽ hiện hộp đăng nhập bằng email ở bước này
   } catch (err) {
     render(`<div class="card error">Không mở được cơ sở dữ liệu: ${esc(err.message)}</div>`);
     return;
   }
+  if (CLOUD_URL) { try { await db.cloud.sync({ wait: true, purpose: 'pull' }); } catch (e) { console.warn(e); } }
+  try { await migrateOldDb(); } catch (err) { console.error(err); toast('Không chuyển được dữ liệu cũ: ' + err.message, 'err'); }
   route();
+  Dexie.on('storagemutated', onDataChanged);
+  startNotify();
   // Tự làm mới trang Tổng quan / Lịch mỗi phút để cập nhật "quá hạn", "hết hạn giữ"
   setInterval(() => {
     const p = location.hash.replace(/^#\/?/, '').split('?')[0];
