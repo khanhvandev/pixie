@@ -206,6 +206,25 @@ function copyInvoiceImage(el, name) {
     .catch(err => { console.warn(err); toast('Không sao chép được ảnh, đã chuyển sang lưu ảnh.'); saveInvoiceImage(el, name); });
 }
 
+/** Nút quay lại của trang chi tiết: về trang đã mở nó (Lịch, Tổng quan, Khách…), giữ qua các trang con của chính nó */
+const BACK_LABELS = { '': 'Tổng quan', calendar: 'Lịch thuê', orders: 'Đơn thuê', customers: 'Khách hàng', assets: 'Tài sản', reports: 'Báo cáo', blacklist: 'Blacklist', settings: 'Cài đặt' };
+function backTarget(key, selfPrefix, fallback) {
+  let prev = window.__prevHash;
+  try { prev = prev && decodeURIComponent(prev); } catch { /* giữ nguyên */ }
+  const sk = 'pixie-back:' + key;
+  if (prev && !prev.startsWith(selfPrefix)) {
+    const path = prev.replace(/^#\/?/, '').split('?')[0];
+    // từ trang danh sách / lịch / tổng quan thì nhớ; từ trang tạo/sửa khác thì về mặc định
+    const ok = !path.includes('/') || /^customers\/[^/]+$|^assets\/[^/]+$/.test(path);
+    sessionStorage.setItem(sk, ok ? prev : fallback);
+  }
+  const href = sessionStorage.getItem(sk) || fallback;
+  const path = href.replace(/^#\/?/, '').split('?')[0];
+  const sec = path.split('/')[0];
+  const label = path.includes('/') ? ({ customers: 'Khách hàng', assets: 'Tài sản' }[sec] || 'Quay lại') : (BACK_LABELS[sec] || 'Quay lại');
+  return { href, label };
+}
+
 /* ---------- Phân trang dùng chung ---------- */
 const PAGE_SIZES = [20, 50, 100];
 function pageSize(key) { const n = +localStorage.getItem('pixie-pagesize:' + key); return PAGE_SIZES.includes(n) ? n : 20; }

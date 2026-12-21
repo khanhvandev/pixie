@@ -29,7 +29,8 @@ async function route() {
   const query = Object.fromEntries(new URLSearchParams(qs || ''));
   const section = path.split('/')[0];
   $$('.nav a[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === section));
-  const more = ['orders', 'assets', 'customers', 'blacklist', 'settings'].includes(section);
+  const more = ['orders', 'assets', 'customers', 'blacklist', 'settings'].includes(section) && path !== 'orders/new';
+  const np = $('.nav-plus'); if (np) np.classList.toggle('active', path === 'orders/new');
   const nm = $('#navMore'); if (nm) nm.classList.toggle('active', more);
   $$('.more-wrap').forEach(m => m.remove());
   $$('.modal-wrap').forEach(m => m.remove());
@@ -48,6 +49,8 @@ async function route() {
   emptyPage('Không tìm thấy trang.');
 }
 
+// Nhớ trang vừa rời đi (phải đăng ký trước route) để nút quay lại về đúng chỗ
+window.addEventListener('hashchange', e => { window.__prevHash = new URL(e.oldURL).hash || '#/'; });
 window.addEventListener('hashchange', route);
 
 /* ---------- Trạng thái đồng bộ (góc dưới sidebar) ---------- */
@@ -125,3 +128,11 @@ document.addEventListener('click', e => {
   wrap.onclick = ev => { if (ev.target === wrap || ev.target.closest('a')) wrap.remove(); };
   document.body.appendChild(wrap);
 });
+
+// Điện thoại: khi bàn phím mở (đang gõ vào ô nhập) thì ẩn menu dưới, gõ xong hiện lại
+(() => {
+  const isText = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit', 'file', 'range', 'color'].includes(el.type)));
+  let t;
+  document.addEventListener('focusin', e => { if (isText(e.target) && matchMedia('(max-width: 900px)').matches) { clearTimeout(t); document.body.classList.add('kb-open'); } });
+  document.addEventListener('focusout', () => { t = setTimeout(() => { if (!isText(document.activeElement)) document.body.classList.remove('kb-open'); }, 120); });
+})();

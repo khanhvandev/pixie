@@ -8,8 +8,12 @@ async function viewReports(_, q) {
   const pname = Object.fromEntries(products.map(p => [p.id, p.name]));
   const years = [...new Set(orders.filter(o => o.startAt && o.status !== 'draft').map(o => new Date(rentDay(o)).getFullYear()))].sort();
   const thisYear = new Date().getFullYear();
-  if (!years.includes(thisYear)) years.push(thisYear);
+  // luôn có năm nay và năm trước để chọn, kể cả khi chưa có đơn
+  [thisYear, thisYear - 1].forEach(y => { if (!years.includes(y)) years.push(y); });
+  years.sort((a, b) => a - b);
   const year = +q.y || thisYear;
+  if (!years.includes(year)) { years.push(year); years.sort((a, b) => a - b); }
+  const yi = years.indexOf(year);
 
   // Cột doanh thu: từng máy (theo thứ tự sản phẩm → tên máy) + đơn cũ chưa gán máy theo sản phẩm
   const cols = units.slice().sort((a, b) => (pname[a.productId] || '').localeCompare(pname[b.productId] || '', 'vi') || unitLabel(a).localeCompare(unitLabel(b), 'vi'))
@@ -54,7 +58,11 @@ async function viewReports(_, q) {
 
   render(`
     <div class="page-head"><h1>Báo cáo</h1>
-      <div class="seg">${years.map(y => `<a class="${y === year ? 'on' : ''}" href="#/reports?y=${y}">${y}</a>`).join('')}</div></div>
+      <div class="year-pick">
+        <a class="btn icon ${yi > 0 ? '' : 'disabled'}" href="${yi > 0 ? '#/reports?y=' + years[yi - 1] : 'javascript:void 0'}" aria-label="Năm trước">‹</a>
+        <select id="yearSel" aria-label="Chọn năm">${years.map(y => `<option value="${y}" ${y === year ? 'selected' : ''}>Năm ${y}</option>`).join('')}</select>
+        <a class="btn icon ${yi < years.length - 1 ? '' : 'disabled'}" href="${yi < years.length - 1 ? '#/reports?y=' + years[yi + 1] : 'javascript:void 0'}" aria-label="Năm sau">›</a>
+      </div></div>
     <div class="stats">
       <div class="stat"><small>Số ca thuê ${year}</small><b>${sum(r => r.count)}</b></div>
       <div class="stat"><small>Đã thuê (ca)</small><b>${sum(r => r.done)}</b></div>
@@ -87,6 +95,7 @@ async function viewReports(_, q) {
       </table></div>
     </section>`);
   $$('tr[data-href]').forEach(tr => tr.onclick = () => { location.hash = tr.dataset.href; });
+  $('#yearSel').onchange = e => { location.hash = '#/reports?y=' + e.target.value; };
 }
 
 /* ================= Blacklist ================= */

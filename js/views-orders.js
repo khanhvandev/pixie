@@ -117,7 +117,7 @@ async function viewOrderForm(id, q = {}) {
       <div class="col">
         <section class="card">
           <div class="row2">
-            <input id="cName" list="custList" value="${esc(o.customerName)}" autocomplete="off" placeholder="Tên khách" aria-label="Tên khách">
+            <input id="cName" list="custList" value="${esc(o.customerName)}" autocomplete="off" placeholder="Tên khách *" aria-label="Tên khách (bắt buộc)" required>
             <input id="cPhone" type="tel" value="${esc(o.customerPhone)}" placeholder="Số điện thoại" aria-label="Số điện thoại">
           </div>
           <datalist id="custList">${customers.map(c => `<option value="${esc(c.name)}">${esc(c.phone || '')}</option>`).join('')}</datalist>
@@ -345,13 +345,16 @@ async function viewOrderForm(id, q = {}) {
     $('#okConfirm', m.el).onclick = () => { ok = true; m.close(); };
   });
 
+  $('#cName').addEventListener('input', e => e.target.classList.remove('invalid'));
   const save = async action => {
     await drawItems();
+    const nameEl = $('#cName');
+    if (!nameEl.value.trim()) { nameEl.classList.add('invalid'); nameEl.focus(); return toast('Chưa nhập tên khách.', 'err'); }
     if (action !== 'draft') {
       if (!(o.endAt > o.startAt)) return toast('Giờ trả phải sau giờ lấy.', 'err');
-      if (!o.items.length) return toast('Hãy chọn ít nhất 1 máy.', 'err');
+      if (!o.items.length) return toast('Chưa chọn máy.', 'err');
       const bad = o.items.find(it => !it.unitId || busy.has(it.unitId));
-      if (bad) return toast(`${bad.name}: không còn máy trống trong thời gian này.`, 'err');
+      if (bad) return toast(`${bad.name} đã kín lịch.`, 'err');
     } else if (!o.startAt || !o.endAt) {
       return toast('Hãy chọn thời gian lấy và trả.', 'err');
     }
@@ -417,6 +420,7 @@ async function viewOrderForm(id, q = {}) {
 async function viewOrderDetail(id, q = {}) {
   const o = await db.orders.get(id);
   if (!o) return emptyPage('Không tìm thấy đơn.', '#/orders');
+  const back = backTarget('order:' + id, '#/orders/' + id, '#/orders');
   const s = await getSettings();
   const st = effStatus(o);
   const photos = await db.photos.where('orderId').equals(o.id).toArray();
@@ -447,7 +451,7 @@ async function viewOrderDetail(id, q = {}) {
   };
 
   render(`
-    <div class="page-head"><div><a class="back" href="#/orders">Đơn thuê</a><h1>${esc(o.code)}</h1></div>${badge(dispStatus(o))}</div>
+    <div class="page-head"><div><a class="back" href="${back.href}">${esc(back.label)}</a><h1>${esc(o.code)}</h1></div>${badge(dispStatus(o))}</div>
     <div id="blWarn"></div>
     ${q.created ? `<div class="created-bar"><div><b>Đã tạo đơn ${esc(o.code)}</b><div class="muted">Sao chép ảnh đơn để gửi khách qua Zalo / Messenger.</div></div><button class="btn primary" id="btnImgCopyTop">Sao chép ảnh đơn</button></div>` : ''}
     <div class="grid2 wide-left">

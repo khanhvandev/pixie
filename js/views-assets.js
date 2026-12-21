@@ -290,7 +290,7 @@ function editUnit(u, done) {
     <button type="button" class="btn sm" id="addCost">+ Thêm món</button>
     <div class="row between total-line"><span>Tổng đầu tư</span><b id="costSum"></b></div>
     <div class="row2 mt">
-      <label>Giá bán lại <small class="muted">(nếu đã bán)</small><input id="uSold" data-money inputmode="numeric" value="${fmtMoneyInput(u.soldPrice)}"></label>
+      <label>Giá bán lại<input id="uSold" placeholder="Nếu đã bán" data-money inputmode="numeric" value="${fmtMoneyInput(u.soldPrice)}"></label>
       <label>Ngày bán<input id="uSoldAt" type="date" value="${toInputDate(u.soldAt)}"></label>
     </div>
     <label>Ghi chú<input id="uNote" value="${esc(u.note || '')}"></label>
