@@ -2,13 +2,13 @@
 /* Cài đặt cửa hàng + sao lưu / khôi phục + dữ liệu mẫu */
 
 async function exportBackup() {
-  const data = { app: 'rentcam', version: 1, exportedAt: Date.now(), tables: {} };
+  const data = { app: 'pixie', version: 1, exportedAt: Date.now(), tables: {} };
   for (const t of db.tables) data.tables[t.name] = await t.toArray();
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const d = new Date();
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `rentcam-backup-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+  a.download = `pixie-backup-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -20,7 +20,7 @@ async function exportBackup() {
 async function importBackup(file) {
   let data;
   try { data = JSON.parse(await file.text()); } catch { return toast('File không đọc được (không phải JSON).', 'err'); }
-  if (!data || data.app !== 'rentcam' || !data.tables) return toast('Đây không phải file sao lưu RentCam.', 'err');
+  if (!data || !['pixie', 'rentcam'].includes(data.app) || !data.tables) return toast('Đây không phải file sao lưu Pixie.', 'err');
   const counts = ['products', 'customers', 'orders'].map(k => `${(data.tables[k] || []).length} ${{ products: 'tài sản', customers: 'khách', orders: 'đơn' }[k]}`).join(', ');
   const ok = await confirmBox(`Khôi phục file sao lưu ngày ${fmtDT(data.exportedAt)} (${counts})? TOÀN BỘ dữ liệu hiện tại trên máy này sẽ bị thay thế, không gộp.`, { okText: 'Khôi phục', danger: true });
   if (!ok) return;

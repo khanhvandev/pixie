@@ -1,4 +1,4 @@
-# RentCam – Quản lý cho thuê máy ảnh (MVP)
+# Pixie – Quản lý cho thuê máy ảnh (MVP)
 
 Web app chạy hoàn toàn trên trình duyệt: HTML/CSS/JS thuần + IndexedDB (Dexie.js). Không cần server, không cần build.
 
@@ -19,7 +19,7 @@ Vào **Cài đặt & sao lưu → Nạp dữ liệu mẫu** để có sẵn máy
 | `js/app.js` | Router theo hash (`#/orders/5`, `#/calendar?view=month`) |
 | `js/views-*.js` | Từng màn hình: tổng quan, lịch, đơn, giao/nhận, tài sản, khách, cài đặt |
 
-## Dữ liệu (IndexedDB `rentcam`)
+## Dữ liệu (IndexedDB `rentcam` – giữ tên cũ để không mất dữ liệu)
 - `products`: mẫu máy, bảng giá `{stepPrice, stepUnit, baseHours, basePrice}`, phụ kiện
 - `units`: từng máy (`available | maintenance | lost | retired`)
 - `customers`: khách

@@ -30,7 +30,11 @@ async function viewCalendar(_, q) {
   const orders = all
     .filter(o => !['draft', 'cancelled'].includes(o.status) && effStatus(o, now) !== 'expired')
     .map(o => {
-      const [s, e] = o.status === 'rented' ? occupiedRange(o, now) : [o.startAt, o.endAt];
+      // Đang thuê: từ lúc giao tới giờ trả (hoặc bây giờ nếu quá hạn).
+      // Đã nhận lại: theo giờ giao và giờ nhận lại thực tế. Còn lại: theo lịch hẹn.
+      let s = o.startAt, e = o.endAt;
+      if (o.status === 'rented') [s, e] = occupiedRange(o, now);
+      else if (o.ret) { s = o.handover ? o.handover.at : o.startAt; e = Math.max(o.ret.at, s + MIN); }
       return { o, s, e, st: effStatus(o, now) };
     })
     .filter(x => x.s < to && x.e > from)

@@ -2,7 +2,7 @@
 /* global Dexie */
 /* Cơ sở dữ liệu IndexedDB qua Dexie + logic nghiệp vụ (giá, lịch trống, trạng thái) */
 
-const db = new Dexie('rentcam');
+const db = new Dexie('rentcam'); // giữ tên kho cũ để không mất dữ liệu đã có
 db.version(1).stores({
   settings: 'key',                                   // {key, value}
   products: '++id, sku, name, category, createdAt',  // sản phẩm (mẫu máy)
