@@ -12,6 +12,7 @@ const routes = [
   [/^orders\/([^/]+)\/settle$/, viewSettle],
   [/^assets$/, viewAssets],
   [/^assets\/new$/, viewProductForm],
+  [/^assets\/price-list$/, viewPriceList],
   [/^assets\/([^/]+)$/, viewProductDetail],
   [/^assets\/([^/]+)\/edit$/, viewProductForm],
   [/^customers$/, viewCustomers],
@@ -28,6 +29,9 @@ async function route() {
   const query = Object.fromEntries(new URLSearchParams(qs || ''));
   const section = path.split('/')[0];
   $$('.nav a[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === section));
+  const more = ['orders', 'assets', 'customers', 'blacklist', 'settings'].includes(section);
+  $('#navMore').classList.toggle('active', more);
+  $$('.more-wrap').forEach(m => m.remove());
   $$('.modal-wrap').forEach(m => m.remove());
   // màn nhập liệu: ẩn nút "+" nổi trên điện thoại để không đè nút lưu
   document.body.classList.toggle('no-fab', /^(orders\/(new|[^/]+\/(edit|handover|settle))|assets\/(new|[^/]+\/edit)|customers\/(new|[^/]+)|settings\/.+)$/.test(path));
@@ -108,3 +112,16 @@ function onDataChanged() {
     if ((p === '' || p === 'calendar' || p === 'orders') && !document.querySelector('.modal-wrap') && document.activeElement.tagName !== 'INPUT') route();
   }, 60e3);
 })();
+
+// Điện thoại: nút "Thêm" mở danh sách các trang phụ
+document.addEventListener('click', e => {
+  if (!e.target.closest('#navMore')) return;
+  e.preventDefault();
+  const cur = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+  const items = $$('.nav a.m-more').map(a => `<a href="${a.getAttribute('href')}" class="${a.dataset.nav === cur ? 'active' : ''}">${a.querySelector('svg').outerHTML}<span>${a.querySelector('span').textContent}</span></a>`).join('');
+  const wrap = document.createElement('div');
+  wrap.className = 'more-wrap';
+  wrap.innerHTML = `<div class="more-sheet">${items}</div>`;
+  wrap.onclick = ev => { if (ev.target === wrap || ev.target.closest('a')) wrap.remove(); };
+  document.body.appendChild(wrap);
+});

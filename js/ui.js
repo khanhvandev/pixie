@@ -166,21 +166,23 @@ function loadHtml2canvas() {
     document.head.appendChild(sc);
   }));
 }
-async function saveInvoiceImage(el, name) {
+async function saveInvoiceImage(el, name, mode = 'auto') {
   if (!el) return;
   try {
     const h2c = await loadHtml2canvas();
     const canvas = await h2c(el, { backgroundColor: '#fffefa', scale: 2 });
     const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
     const file = new File([blob], name + '.png', { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] }) && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+    if (mode === 'share' && !canShare) toast('Máy này không gửi ảnh trực tiếp được, đã tải ảnh về.');
+    if (canShare && (mode === 'share' || (mode === 'auto' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)))) {
       await navigator.share({ files: [file], title: name });
     } else {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = file.name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      toast('Đã lưu ảnh hoá đơn');
+      if (mode !== 'share') toast('Đã lưu ảnh');
     }
   } catch (err) {
     if (err && err.name === 'AbortError') return;

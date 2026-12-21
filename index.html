@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=38">
+  <link rel="stylesheet" href="css/style.css?v=41">
 </head>
 <body>
   <div class="app">
@@ -26,14 +26,16 @@
       <nav class="nav">
         <a href="#/" data-nav="" data-short="Tổng quan"><svg class="ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Tổng quan</span></a>
         <a href="#/calendar" data-nav="calendar" data-short="Lịch"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>Lịch thuê</span></a>
-        <a href="#/orders" data-nav="orders" data-short="Đơn"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/></svg><span>Đơn thuê</span></a>
-        <a href="#/assets" data-nav="assets" data-short="Tài sản"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Tài sản</span></a>
+        <a href="#/orders/new" class="nav-plus" aria-label="Tạo đơn thuê"><svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
+        <a href="#/orders" data-nav="orders" class="m-more" data-short="Đơn"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v3H9zM9 11h6M9 15h4"/></svg><span>Đơn thuê</span></a>
+        <a href="#/assets" data-nav="assets" class="m-more" data-short="Tài sản"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg><span>Tài sản</span></a>
         <div class="nav-label">Quản lý</div>
         <a href="#/reports" data-nav="reports" data-short="Báo cáo"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Báo cáo</span></a>
-        <a href="#/customers" data-nav="customers" data-short="Khách"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c1.8.7 3 2.7 3 5.5"/></svg><span>Khách hàng</span></a>
-        <a href="#/blacklist" data-nav="blacklist" data-short="Blacklist" class="nav-mobile-hide"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg><span>Blacklist</span></a>
+        <a href="#/customers" data-nav="customers" class="m-more" data-short="Khách"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c1.8.7 3 2.7 3 5.5"/></svg><span>Khách hàng</span></a>
+        <a href="#/blacklist" data-nav="blacklist" data-short="Blacklist" class="m-more"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg><span>Blacklist</span></a>
         <div class="nav-label">Hệ thống</div>
-        <a href="#/settings" data-nav="settings" data-short="Cài đặt"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h9M19 6h1M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="16" cy="6" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="18" r="2.2"/></svg><span>Cài đặt</span></a>
+        <a href="#/settings" data-nav="settings" class="m-more" data-short="Cài đặt"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h9M19 6h1M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="16" cy="6" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="18" r="2.2"/></svg><span>Cài đặt</span></a>
+        <a href="javascript:void 0" class="nav-more" id="navMore" data-short="Thêm"><svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Thêm</span></a>
       </nav>
       <div class="side-foot" id="syncFoot">Dữ liệu lưu trên trình duyệt này.<br>Nhớ sao lưu thường xuyên.</div>
     </aside>
@@ -48,17 +50,17 @@
   <script src="js/banks.js?v=9"></script>
   <script src="js/vietqr.js?v=9"></script>
   <script src="js/config.js?v=9"></script>
-  <script src="js/ui.js?v=25"></script>
-  <script src="js/db.js?v=36"></script>
+  <script src="js/ui.js?v=41"></script>
+  <script src="js/db.js?v=39"></script>
   <script src="js/views-home.js?v=26"></script>
   <script src="js/views-calendar.js?v=35"></script>
   <script src="js/views-orders.js?v=33"></script>
   <script src="js/views-flow.js?v=9"></script>
-  <script src="js/views-assets.js?v=30"></script>
+  <script src="js/views-assets.js?v=42"></script>
   <script src="js/views-customers.js?v=33"></script>
   <script src="js/views-reports.js?v=30"></script>
   <script src="js/notify.js?v=1"></script>
   <script src="js/views-settings.js?v=37"></script>
-  <script src="js/app.js?v=37"></script>
+  <script src="js/app.js?v=41"></script>
 </body>
 </html>

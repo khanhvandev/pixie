@@ -8,7 +8,7 @@ async function viewAssets() {
   const units = await db.units.toArray();
 
   render(`
-    <div class="page-head"><h1>Tài sản</h1><a class="btn primary" href="#/assets/new">+ Thêm tài sản</a></div>
+    <div class="page-head"><h1>Tài sản</h1><div class="row"><a class="btn" href="#/assets/price-list">Bảng giá</a><a class="btn primary" href="#/assets/new">+ Thêm tài sản</a></div></div>
     <div class="toolbar"><input class="search grow" id="q" placeholder="Tìm theo tên, SKU, danh mục"></div>
     <div class="card no-pad"><table class="table m-cards asset-table">
       <thead><tr><th>Sản phẩm</th><th>Danh mục</th><th>Giá thuê</th><th class="num">Tổng máy</th><th class="num">Trống lúc này</th><th class="num">Bảo trì</th></tr></thead>
@@ -325,4 +325,77 @@ function editUnit(u, done) {
     done();
   };
   draw();
+}
+
+/* ---------- Bảng giá gửi khách ---------- */
+/** Các ô giá của một sản phẩm: [{ label, value, hot }] */
+function priceTiles(p) {
+  const pr = p.pricing;
+  if (!pr) return [];
+  if (pr.mode === 'days') {
+    const tiers = (pr.tiers || []).filter(t => t.perDay > 0).sort((a, b) => a.minDays - b.minDays);
+    const out = [];
+    if (pr.halfDay) out.push({ label: `${HALF_DAY_HOURS} tiếng`, value: moneyShort(pr.halfDay) });
+    tiers.forEach((t, i) => {
+      const last = i === tiers.length - 1;
+      out.push({ label: `${t.minDays}${last && tiers.length > 1 ? '+' : ''} ngày`, value: t.minDays === 1 && tiers.length > 1 ? moneyShort(t.perDay) : `${moneyShort(t.perDay)}/ngày`, hot: last && tiers.length > 1 });
+    });
+    return out;
+  }
+  if (!pr.stepPrice) return [];
+  const unit = pr.stepUnit === 'hour' ? 'giờ' : 'ngày';
+  return pr.baseHours > 0 && pr.basePrice > 0
+    ? [{ label: `${pr.baseHours} giờ`, value: moneyShort(pr.basePrice) }, { label: 'Kỳ tiếp theo', value: `+${moneyShort(pr.stepPrice)}/${unit}`, hot: true }]
+    : [{ label: `1 ${unit}`, value: moneyShort(pr.stepPrice), hot: true }];
+}
+
+async function viewPriceList() {
+  const s = await getSettings();
+  const products = (await db.products.toArray()).filter(p => priceTiles(p).length).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  const KEY = 'pixie-pricelist';
+  let saved; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { saved = null; }
+  const sel = new Set(Array.isArray(saved) ? saved.filter(id => products.some(p => p.id === id)) : products.map(p => p.id));
+  const cat = p => p.category || 'Chưa phân loại';
+  const groups = [...new Set(products.map(cat))].sort((a, b) => a.localeCompare(b, 'vi'));
+
+  render(`
+    <div class="page-head"><div><a class="back" href="#/assets">‹ Tài sản</a><h1>Bảng giá gửi khách</h1></div></div>
+    <div class="pl-grid">
+      <section class="card">
+        <div class="row between"><h3 style="margin:0">Máy đưa vào bảng giá</h3><button class="btn sm" id="plAll"></button></div>
+        <div id="plPick"></div>
+      </section>
+      <div>
+        <div id="plCard" class="pl-card"></div>
+        ${s.shopPhone ? '' : '<div class="hint mt">Chưa có số điện thoại shop. <a href="#/settings/shop">Thêm</a> để khách liên hệ.</div>'}
+        <div class="row end mt"><button class="btn" id="plDown">Tải ảnh</button><button class="btn primary" id="plShare">Gửi ảnh</button></div>
+      </div>
+    </div>`);
+
+  const draw = () => {
+    localStorage.setItem(KEY, JSON.stringify([...sel]));
+    $('#plAll').textContent = sel.size === products.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả';
+    $('#plPick').innerHTML = products.length ? groups.map(g => `<div class="sub">${esc(g)}</div><div class="pl-pick">
+      ${products.filter(p => cat(p) === g).map(p => `<label class="pl-opt ${sel.has(p.id) ? 'on' : ''}"><div><b>${esc(p.name)}</b><div class="muted">${esc(pricingText(p.pricing))}</div></div>
+        <input type="checkbox" data-pl="${p.id}" ${sel.has(p.id) ? 'checked' : ''}></label>`).join('')}</div>`).join('')
+      : '<p class="muted">Chưa có tài sản nào có giá thuê.</p>';
+    const chosen = products.filter(p => sel.has(p.id));
+    const contact = [s.shopPhone, s.shopAddress].filter(Boolean).join(' · ');
+    $('#plCard').innerHTML = `
+      <div class="iv-shop"><span class="iv-logo"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7"/></svg></span>${esc(s.shopName)}</div>
+      <div class="pl-badge">BẢNG GIÁ THUÊ</div>
+      <div class="pl-date">Ngày ${fmtDate(Date.now())}</div>
+      ${chosen.length ? groups.filter(g => chosen.some(p => cat(p) === g)).map(g => `
+        <div class="pl-cat">${esc(g)}</div>
+        ${chosen.filter(p => cat(p) === g).map(p => `<div class="pl-item"><b>${esc(p.name)}</b>
+          <div class="pl-tiles">${priceTiles(p).map(t => `<div class="pl-tile ${t.hot ? 'hot' : ''}"><small>${esc(t.label)}</small><b>${esc(t.value)}</b></div>`).join('')}</div></div>`).join('')}`).join('')
+        : '<p class="muted center">Chọn máy ở bên trái để đưa vào bảng giá.</p>'}
+      ${contact ? `<div class="pl-foot">${esc(contact)}</div>` : ''}`;
+  };
+  draw();
+  $('#plPick').addEventListener('change', e => { const id = e.target.dataset.pl; if (!id) return; e.target.checked ? sel.add(id) : sel.delete(id); draw(); });
+  $('#plAll').onclick = () => { if (sel.size === products.length) sel.clear(); else products.forEach(p => sel.add(p.id)); draw(); };
+  const name = () => `Bang-gia-${toInputDate(Date.now())}`;
+  $('#plDown').onclick = () => saveInvoiceImage($('#plCard'), name(), 'download');
+  $('#plShare').onclick = () => saveInvoiceImage($('#plCard'), name(), 'share');
 }

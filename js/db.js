@@ -354,7 +354,7 @@ function buildInvoice(o, s, kind) {
   ].join('\n');
 
   const html = `<div class="invoice">
-    <div class="iv-shop">${esc(s.shopName)}</div>
+    <div class="iv-shop"><span class="iv-logo"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7"/></svg></span>${esc(s.shopName)}</div>
     <div class="iv-code">${esc(o.code || 'ĐƠN MỚI')}</div>
     <div class="iv-title">${title}</div>
     <div class="iv-greet">${esc(greet)}</div>
