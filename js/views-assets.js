@@ -338,14 +338,14 @@ function priceTiles(p) {
     if (pr.halfDay) out.push({ label: `${HALF_DAY_HOURS} tiếng`, value: moneyShort(pr.halfDay) });
     tiers.forEach((t, i) => {
       const last = i === tiers.length - 1;
-      out.push({ label: `${t.minDays}${last && tiers.length > 1 ? '+' : ''} ngày`, value: t.minDays === 1 && tiers.length > 1 ? moneyShort(t.perDay) : `${moneyShort(t.perDay)}/ngày`, hot: last && tiers.length > 1 });
+      out.push({ label: `${t.minDays}${last && tiers.length > 1 ? '+' : ''} ngày`, value: moneyShort(t.perDay), unit: t.minDays === 1 && tiers.length > 1 ? '' : '/ngày', hot: last && tiers.length > 1 });
     });
     return out;
   }
   if (!pr.stepPrice) return [];
   const unit = pr.stepUnit === 'hour' ? 'giờ' : 'ngày';
   return pr.baseHours > 0 && pr.basePrice > 0
-    ? [{ label: `${pr.baseHours} giờ`, value: moneyShort(pr.basePrice) }, { label: 'Kỳ tiếp theo', value: `+${moneyShort(pr.stepPrice)}/${unit}`, hot: true }]
+    ? [{ label: `${pr.baseHours} giờ`, value: moneyShort(pr.basePrice) }, { label: 'Kỳ tiếp theo', value: `+${moneyShort(pr.stepPrice)}`, unit: `/${unit}`, hot: true }]
     : [{ label: `1 ${unit}`, value: moneyShort(pr.stepPrice), hot: true }];
 }
 
@@ -388,7 +388,7 @@ async function viewPriceList() {
       ${chosen.length ? groups.filter(g => chosen.some(p => cat(p) === g)).map(g => `
         <div class="pl-cat">${esc(g)}</div>
         ${chosen.filter(p => cat(p) === g).map(p => `<div class="pl-item"><b>${esc(p.name)}</b>
-          <div class="pl-tiles">${priceTiles(p).map(t => `<div class="pl-tile ${t.hot ? 'hot' : ''}"><small>${esc(t.label)}</small><b>${esc(t.value)}</b></div>`).join('')}</div></div>`).join('')}`).join('')
+          <div class="pl-tiles">${priceTiles(p).map(t => `<div class="pl-tile ${t.hot ? 'hot' : ''}"><small>${esc(t.label)}</small><b>${esc(t.value)}</b>${t.unit ? `<i>${esc(t.unit)}</i>` : ''}</div>`).join('')}</div></div>`).join('')}`).join('')
         : '<p class="muted center">Chọn máy ở bên trái để đưa vào bảng giá.</p>'}
       ${contact ? `<div class="pl-foot">${esc(contact)}</div>` : ''}`;
   };

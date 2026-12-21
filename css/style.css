@@ -876,3 +876,7 @@ a { -webkit-tap-highlight-color: transparent; }
   body.kb-open .sidebar, body.kb-open .footer-bar { display: none !important; }
   body.kb-open main { padding-bottom: 24px; }
 }
+.pl-tile { min-width: 0; padding: 7px 2px; }
+.pl-tile i { display: block; font-style: normal; font-size: 10.5px; color: var(--muted); margin-top: -1px; }
+.pl-tile.hot i { color: var(--matcha-deeper); }
+.pl-tiles { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
