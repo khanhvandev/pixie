@@ -1,0 +1,155 @@
+'use strict';
+/* Tiện ích giao diện dùng chung */
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const MIN = 60e3, HOUR = 36e5, DAY = 864e5;
+
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* ---------- Tiền ---------- */
+function money(n) { return Math.round(Number(n) || 0).toLocaleString('vi-VN') + ' ₫'; }
+function moneyShort(n) {
+  n = Number(n) || 0;
+  if (n >= 1e6) return (Math.round(n / 1e5) / 10).toLocaleString('vi-VN') + 'tr';
+  if (n >= 1e3) return Math.round(n / 1e3) + 'k';
+  return String(n);
+}
+function parseMoney(v) { return Number(String(v ?? '').replace(/[^\d]/g, '')) || 0; }
+function fmtMoneyInput(n) { n = Number(n) || 0; return n ? n.toLocaleString('vi-VN') : ''; }
+
+// Tự định dạng mọi ô nhập tiền có thuộc tính data-money
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.matches && el.matches('input[data-money]')) {
+    const n = parseMoney(el.value);
+    el.value = n ? n.toLocaleString('vi-VN') : '';
+  }
+});
+
+/* ---------- Ngày giờ ---------- */
+const pad = n => String(n).padStart(2, '0');
+function fmtDate(ts) { const d = new Date(ts); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; }
+function fmtDT(ts) { const d = new Date(ts); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function fmtTime(ts) { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function toInputDT(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function fromInputDT(v) { if (!v) return null; const t = new Date(v).getTime(); return isNaN(t) ? null : t; }
+function toInputDate(ts) { if (!ts) return ''; const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function fromInputDate(v) { if (!v) return null; const t = new Date(v + 'T00:00').getTime(); return isNaN(t) ? null : t; }
+function startOfDay(ts) { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function addDays(ts, n) { const d = new Date(ts); d.setDate(d.getDate() + n); return d.getTime(); }
+function durText(ms) {
+  if (!(ms > 0)) return '—';
+  const totalH = Math.round(ms / HOUR * 2) / 2;
+  const d = Math.floor(totalH / 24), h = totalH - d * 24;
+  if (d && h) return `${d} ngày ${h} giờ`;
+  if (d) return `${d} ngày`;
+  return `${h} giờ`;
+}
+const WEEKDAYS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+/* ---------- Chuỗi ---------- */
+function slugSku(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/đ/g, 'd').replace(/Đ/g, 'D').toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+}
+function normPhone(p) {
+  p = String(p || '').replace(/[^\d+]/g, '');
+  if (p.startsWith('+84')) p = '0' + p.slice(3);
+  return p;
+}
+function plain(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase(); }
+
+/* ---------- Render / thông báo / hộp thoại ---------- */
+function render(html) { $('#main').innerHTML = html; window.scrollTo(0, 0); }
+
+function toast(msg, type = 'ok') {
+  let box = $('#toasts');
+  if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  box.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+function modal(html, { wide = false, onClose } = {}) {
+  const wrap = document.createElement('div');
+  wrap.className = 'modal-wrap';
+  wrap.innerHTML = `<div class="modal ${wide ? 'wide' : ''}">${html}</div>`;
+  document.body.appendChild(wrap);
+  let closed = false;
+  const close = () => { if (closed) return; closed = true; wrap.remove(); onClose && onClose(); };
+  wrap.addEventListener('click', e => { if (e.target === wrap || e.target.closest('[data-close]')) close(); });
+  return { el: wrap.querySelector('.modal'), close };
+}
+
+function confirmBox(message, { title = 'Xác nhận', okText = 'Đồng ý', danger = false } = {}) {
+  return new Promise(resolve => {
+    let ok = false;
+    const m = modal(`<h3>${esc(title)}</h3><p>${esc(message)}</p>
+      <div class="row end"><button class="btn" data-close>Quay lại</button>
+      <button class="btn ${danger ? 'danger' : 'primary'}" id="cbOk">${esc(okText)}</button></div>`,
+      { onClose: () => resolve(ok) });
+    m.el.querySelector('#cbOk').onclick = () => { ok = true; m.close(); };
+  });
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); toast('Đã sao chép'); }
+  catch { toast('Không sao chép được, hãy bôi đen và copy tay', 'err'); }
+}
+
+/* ---------- Ảnh: thu nhỏ trước khi lưu ---------- */
+function resizeImage(file, max = 1280, quality = 0.75) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s);
+      c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Không đọc được ảnh')); };
+    img.src = url;
+  });
+}
+
+/** Ô chọn ảnh (tối đa max ảnh). Trả về mảng dataURL, cập nhật trực tiếp. */
+function photoPicker(container, max = 5) {
+  const photos = [];
+  const draw = () => {
+    container.innerHTML = `<div class="photos">
+      ${photos.map((p, i) => `<div class="ph"><img src="${p}" alt=""><button type="button" data-rm="${i}" title="Bỏ ảnh">×</button></div>`).join('')}
+      ${photos.length < max ? `<label class="ph add">+ Thêm ảnh<input type="file" accept="image/*" multiple hidden></label>` : ''}
+    </div><div class="hint">${photos.length}/${max} ảnh. Chụp tình trạng máy, không chụp mặt khách hay giấy tờ.</div>`;
+  };
+  container.addEventListener('change', async e => {
+    if (e.target.type !== 'file') return;
+    for (const f of Array.from(e.target.files).slice(0, max - photos.length)) {
+      try { photos.push(await resizeImage(f)); } catch (err) { toast(err.message, 'err'); }
+    }
+    draw();
+  });
+  container.addEventListener('click', e => {
+    const b = e.target.closest('[data-rm]');
+    if (b) { photos.splice(+b.dataset.rm, 1); draw(); }
+  });
+  draw();
+  return photos;
+}
+
+function emptyPage(msg, back = '#/') {
+  render(`<div class="card empty">${esc(msg)}<br><a href="${back}">‹ Quay lại</a></div>`);
+}

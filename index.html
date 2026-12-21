@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RentCam – Quản lý cho thuê máy ảnh</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><span class="logo">◉</span> RentCam</div>
+      <nav class="nav">
+        <a href="#/" data-nav="">Tổng quan</a>
+        <a href="#/calendar" data-nav="calendar">Lịch thuê</a>
+        <a href="#/orders" data-nav="orders">Đơn thuê</a>
+        <a href="#/orders/new" class="nav-new">+ Tạo đơn</a>
+        <a href="#/assets" data-nav="assets">Tài sản</a>
+        <a href="#/customers" data-nav="customers">Khách hàng</a>
+        <a href="#/settings" data-nav="settings">Cài đặt & sao lưu</a>
+      </nav>
+      <div class="side-foot">Dữ liệu lưu trên trình duyệt này.<br>Nhớ sao lưu thường xuyên.</div>
+    </aside>
+    <main id="main"><div class="empty">Đang tải…</div></main>
+  </div>
+
+  <!-- Dexie (IndexedDB wrapper). Cần mạng lần đầu để tải; có thể tải file về js/vendor để dùng offline. -->
+  <script src="https://unpkg.com/dexie@4.0.8/dist/dexie.min.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/views-home.js"></script>
+  <script src="js/views-calendar.js"></script>
+  <script src="js/views-orders.js"></script>
+  <script src="js/views-flow.js"></script>
+  <script src="js/views-assets.js"></script>
+  <script src="js/views-customers.js"></script>
+  <script src="js/views-settings.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
