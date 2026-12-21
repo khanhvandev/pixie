@@ -30,7 +30,7 @@ async function route() {
   const section = path.split('/')[0];
   $$('.nav a[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === section));
   const more = ['orders', 'assets', 'customers', 'blacklist', 'settings'].includes(section);
-  $('#navMore').classList.toggle('active', more);
+  const nm = $('#navMore'); if (nm) nm.classList.toggle('active', more);
   $$('.more-wrap').forEach(m => m.remove());
   $$('.modal-wrap').forEach(m => m.remove());
   // màn nhập liệu: ẩn nút "+" nổi trên điện thoại để không đè nút lưu

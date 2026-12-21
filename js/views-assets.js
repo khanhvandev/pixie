@@ -53,7 +53,7 @@ async function viewProductForm(id) {
   let skuTouched = !!id;
 
   render(`
-    <div class="page-head"><div><a class="back" href="${id ? '#/assets/' + id : '#/assets'}">‹ Tài sản</a><h1>${id ? 'Sửa tài sản' : 'Thêm tài sản'}</h1></div></div>
+    <div class="page-head"><div><a class="back" href="${id ? '#/assets/' + id : '#/assets'}">Tài sản</a><h1>${id ? 'Sửa tài sản' : 'Thêm tài sản'}</h1></div></div>
     <form id="f" class="grid2">
       <div class="col">
         <section class="card"><h3>Thông tin</h3>
@@ -215,7 +215,7 @@ async function viewProductDetail(id) {
   units.sort((a, b) => unitLabel(a).localeCompare(unitLabel(b), 'vi'));
 
   render(`
-    <div class="page-head"><div><a class="back" href="#/assets">‹ Tài sản</a><h1>${esc(p.name)}</h1></div>
+    <div class="page-head"><div><a class="back" href="#/assets">Tài sản</a><h1>${esc(p.name)}</h1></div>
       <div class="row"><a class="btn" href="#/assets/${p.id}/edit">Sửa</a><button class="btn danger-outline" id="btnDel">Xoá</button></div></div>
     <div class="stats">
       <div class="stat"><small>Trống lúc này</small><b>${av.free}/${av.total}</b></div>
@@ -359,7 +359,7 @@ async function viewPriceList() {
   const groups = [...new Set(products.map(cat))].sort((a, b) => a.localeCompare(b, 'vi'));
 
   render(`
-    <div class="page-head"><div><a class="back" href="#/assets">‹ Tài sản</a><h1>Bảng giá gửi khách</h1></div></div>
+    <div class="page-head"><div><a class="back" href="#/assets">Tài sản</a><h1>Bảng giá gửi khách</h1></div></div>
     <div class="pl-grid">
       <section class="card">
         <div class="row between"><h3 style="margin:0">Máy đưa vào bảng giá</h3><button class="btn sm" id="plAll"></button></div>

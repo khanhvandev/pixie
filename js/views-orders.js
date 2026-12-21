@@ -9,7 +9,7 @@ async function viewOrders(_, q) {
   const filters = [['all', 'Mọi trạng thái'], ['todo', 'Cần xử lý'], ...Object.entries(STATUS).filter(([k]) => !['confirmed', 'held', 'expired'].includes(k)).map(([k, v]) => [k, v.label])];
 
   render(`
-    <div class="page-head"><h1>Đơn thuê</h1><a class="btn primary" href="#/orders/new">+ Tạo đơn</a></div>
+    <div class="page-head"><h1>Đơn thuê</h1></div>
     <div class="toolbar">
       <input class="search grow" id="q" placeholder="Tìm theo mã đơn, tên khách, số điện thoại, tên máy" value="${esc(q.q || '')}">
       <select id="st">${filters.map(([k, l]) => `<option value="${k}" ${k === filter ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -111,7 +111,7 @@ async function viewOrderForm(id, q = {}) {
 
   render(`
     <div class="page-head"><div>
-      <a class="back" href="${id ? '#/orders/' + id : '#/orders'}">‹ ${id ? esc(o.code) : 'Đơn thuê'}</a>
+      <a class="back" href="${id ? '#/orders/' + id : '#/orders'}">${id ? esc(o.code) : 'Đơn thuê'}</a>
       <h1>${id ? 'Sửa đơn ' + esc(o.code) : 'Tạo đơn thuê'}</h1></div>${id ? badge(dispStatus(o)) : ''}</div>
     <div class="grid2 of">
       <div class="col">
@@ -374,7 +374,7 @@ async function viewOrderForm(id, q = {}) {
       await db.orders.put(o);
     }
     toast({ draft: 'Đã lưu nháp', confirmed: 'Đã đặt lịch' }[action]);
-    location.hash = '#/orders/' + o.id;
+    location.hash = '#/orders/' + o.id + (action === 'confirmed' ? '?created=1' : '');
   };
   if (locked) {
     $('#btnSaveLocked').onclick = async () => {
@@ -414,7 +414,7 @@ async function viewOrderForm(id, q = {}) {
 }
 
 /* ================= Chi tiết đơn ================= */
-async function viewOrderDetail(id) {
+async function viewOrderDetail(id, q = {}) {
   const o = await db.orders.get(id);
   if (!o) return emptyPage('Không tìm thấy đơn.', '#/orders');
   const s = await getSettings();
@@ -447,8 +447,9 @@ async function viewOrderDetail(id) {
   };
 
   render(`
-    <div class="page-head"><div><a class="back" href="#/orders">‹ Đơn thuê</a><h1>${esc(o.code)}</h1></div>${badge(dispStatus(o))}</div>
+    <div class="page-head"><div><a class="back" href="#/orders">Đơn thuê</a><h1>${esc(o.code)}</h1></div>${badge(dispStatus(o))}</div>
     <div id="blWarn"></div>
+    ${q.created ? `<div class="created-bar"><div><b>Đã tạo đơn ${esc(o.code)}</b><div class="muted">Sao chép ảnh đơn để gửi khách qua Zalo / Messenger.</div></div><button class="btn primary" id="btnImgCopyTop">Sao chép ảnh đơn</button></div>` : ''}
     <div class="grid2 wide-left">
       <div class="col">
         <section class="card"><h3>Khách & thời gian</h3>
@@ -501,7 +502,7 @@ async function viewOrderDetail(id) {
       <div class="col">
         ${hasFinal ? `<div class="seg full"><a href="javascript:void 0" data-inv="deposit">Hoá đơn cọc</a><a href="javascript:void 0" class="on" data-inv="final">Hoá đơn thanh toán</a></div>` : ''}
         <div id="inv">${buildInvoice(o, s, invKind).html}</div>
-        <div class="row"><button class="btn primary grow" id="btnImg">Lưu ảnh hoá đơn</button><button class="btn" id="btnCopy">Sao chép chữ</button><button class="btn" id="btnPrint">In</button></div>
+        <div class="row iv-actions"><button class="btn primary grow" id="btnImgCopy">Sao chép ảnh</button><button class="btn" id="btnImg">Lưu ảnh</button><button class="btn" id="btnCopy">Sao chép chữ</button><button class="btn" id="btnPrint">In</button></div>
         ${s.bankAccount && s.bankBin ? '' : `<div class="qr-missing"><div><b>Hoá đơn chưa có mã QR</b><div class="muted">Thêm tài khoản ngân hàng nhận tiền một lần, mọi hoá đơn sẽ tự có mã VietQR kèm đúng số tiền.</div></div><a class="btn primary sm" href="#/settings?focus=bank">Thêm tài khoản</a></div>`}
       </div>
     </div>`);
@@ -512,7 +513,13 @@ async function viewOrderDetail(id) {
     $('#inv').innerHTML = buildInvoice(o, s, invKind).html;
   });
   $('#btnCopy').onclick = () => copyText(buildInvoice(o, s, invKind).text);
-  $('#btnImg').onclick = () => saveInvoiceImage($('#inv .invoice'), `${o.code}-${invKind === 'final' ? 'thanh-toan' : 'coc'}`);
+  const ivName = () => `${o.code}-${invKind === 'final' ? 'thanh-toan' : 'coc'}`;
+  $('#btnImg').onclick = () => saveInvoiceImage($('#inv .invoice'), ivName());
+  $('#btnImgCopy').onclick = () => copyInvoiceImage($('#inv .invoice'), ivName());
+  if ($('#btnImgCopyTop')) {
+    $('#btnImgCopyTop').onclick = () => copyInvoiceImage($('#inv .invoice'), ivName());
+    history.replaceState(null, '', '#/orders/' + encodeURIComponent(o.id));   // tải lại trang thì không hiện thanh này nữa
+  }
   $('#btnPrint').onclick = () => window.print();
 
   const upd = async (patch, msg) => { await db.orders.update(o.id, { ...patch, updatedAt: Date.now() }); toast(msg); viewOrderDetail(o.id); };

@@ -58,7 +58,7 @@ async function viewCalendar(_, q) {
     .sort((a, b) => a.s - b.s);
 
   const head = `
-    <div class="page-head"><h1>Lịch thuê</h1><a class="btn primary" href="#/orders/new">+ Tạo đơn</a></div>
+    <div class="page-head"><h1>Lịch thuê</h1></div>
     <div class="toolbar">
       <div class="row">
         <a class="btn" href="${calLink(view, prev)}">‹</a>

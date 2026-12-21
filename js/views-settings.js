@@ -138,7 +138,7 @@ const SETTINGS_MENU = [
   ['notifications', 'Thông báo', 'Nhắc giờ giao, nhận trả, quá hạn, tóm tắt ngày'],
   ['data', 'Dữ liệu & sao lưu', 'Đồng bộ giữa các máy, xuất / khôi phục file'],
 ];
-const settingsHead = title => `<div class="page-head"><div><a class="back" href="#/settings">‹ Cài đặt</a><h1>${title}</h1></div></div>`;
+const settingsHead = title => `<div class="page-head"><div><a class="back" href="#/settings">Cài đặt</a><h1>${title}</h1></div></div>`;
 
 async function viewSettings(sub, q = {}) {
   if (sub === 'shop') return viewSettingsShop(q);

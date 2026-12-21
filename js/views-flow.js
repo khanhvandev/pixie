@@ -20,7 +20,7 @@ async function viewHandover(id) {
   o.items.forEach((it, i) => (it.accessories || []).forEach((ac, j) => { if (ac.checked) accs.push({ i, j, name: ac.name, qty: ac.qty, compensation: ac.compensation || 0 }); }));
 
   render(`
-    <div class="page-head"><div><a class="back" href="#/orders/${o.id}">‹ ${esc(o.code)}</a><h1>Giao đồ</h1></div></div>
+    <div class="page-head"><div><a class="back" href="#/orders/${o.id}">${esc(o.code)}</a><h1>Giao đồ</h1></div></div>
     <div class="grid2">
       <div class="col">
         ${needDep || docs.length ? `<div class="card warn"><b>Nhận từ khách trước khi giao</b>
@@ -97,7 +97,7 @@ async function viewSettle(id) {
   const charges = [];
 
   render(`
-    <div class="page-head"><div><a class="back" href="#/orders/${o.id}">‹ ${esc(o.code)}</a><h1>Nhận lại & thanh toán</h1></div>
+    <div class="page-head"><div><a class="back" href="#/orders/${o.id}">${esc(o.code)}</a><h1>Nhận lại & thanh toán</h1></div>
       ${isLate ? `<span class="badge st-overdue">Trễ ${durText(lateMs)}</span>` : ''}</div>
     <div class="grid2 wide-left">
       <div class="col">
@@ -132,7 +132,7 @@ async function viewSettle(id) {
         </section>
         <div class="row end"><a class="btn" href="#/orders/${o.id}">Quay lại</a><button class="btn primary" id="btnDone">Hoàn tất nhận lại</button></div>
       </div>
-      <div class="col"><div id="inv"></div><div class="row"><button class="btn primary grow" id="btnImg">Lưu ảnh hoá đơn</button><button class="btn" id="btnCopy">Sao chép chữ</button></div></div>
+      <div class="col"><div id="inv"></div><div class="row iv-actions"><button class="btn primary grow" id="btnImgCopy">Sao chép ảnh</button><button class="btn" id="btnImg">Lưu ảnh</button><button class="btn" id="btnCopy">Sao chép chữ</button></div></div>
     </div>`);
 
   const photos = photoPicker($('#photos'));
@@ -211,6 +211,7 @@ async function viewSettle(id) {
   $('#tip').addEventListener('input', drawCalc);
   $('#btnCopy').onclick = () => copyText(buildInvoice({ ...o, settlement: settlement() }, s, 'final').text);
   $('#btnImg').onclick = () => saveInvoiceImage($('#inv .invoice'), `${o.code}-thanh-toan`);
+  $('#btnImgCopy').onclick = () => copyInvoiceImage($('#inv .invoice'), `${o.code}-thanh-toan`);
 
   $('#btnDone').onclick = async () => {
     if (!$('#ckItems').checked) return toast('Hãy kiểm và tick "Đã nhận lại đồ".', 'err');

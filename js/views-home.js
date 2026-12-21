@@ -67,7 +67,7 @@ async function viewHome() {
   const needBackup = orders.length > 0 && (!s.lastBackupAt || now - s.lastBackupAt > 30 * DAY);
 
   render(`
-    <div class="page-head"><h1>Xin chào, ${esc(s.shopName)}!</h1><a class="btn primary" href="#/orders/new">+ Tạo đơn</a></div>
+    <div class="page-head"><h1>Xin chào, ${esc(s.shopName)}!</h1></div>
     ${units.length === 0 ? `<div class="card notice">Bắt đầu bằng cách <a href="#/assets/new">thêm tài sản (máy ảnh, lens…)</a>.</div>` : ''}
     <div class="home">
       <div class="col">

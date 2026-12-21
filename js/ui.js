@@ -190,6 +190,22 @@ async function saveInvoiceImage(el, name, mode = 'auto') {
   }
 }
 
+/** Sao chép ảnh hoá đơn vào bộ nhớ tạm để dán vào Zalo / Messenger.
+ *  clipboard.write phải gọi ngay trong lúc bấm (Safari), nên truyền Promise ảnh vào ClipboardItem. */
+function copyInvoiceImage(el, name) {
+  if (!el) return;
+  const blobP = loadHtml2canvas()
+    .then(h2c => h2c(el, { backgroundColor: '#fffefa', scale: 2 }))
+    .then(c => new Promise(r => c.toBlob(r, 'image/png')));
+  if (!(navigator.clipboard && window.ClipboardItem)) {
+    toast('Máy này chưa sao chép ảnh được, đã chuyển sang lưu ảnh.');
+    return saveInvoiceImage(el, name);
+  }
+  navigator.clipboard.write([new ClipboardItem({ 'image/png': blobP })])
+    .then(() => toast('Đã sao chép ảnh đơn. Mở Zalo / Messenger và dán vào.', 'ok'))
+    .catch(err => { console.warn(err); toast('Không sao chép được ảnh, đã chuyển sang lưu ảnh.'); saveInvoiceImage(el, name); });
+}
+
 /* ---------- Phân trang dùng chung ---------- */
 const PAGE_SIZES = [20, 50, 100];
 function pageSize(key) { const n = +localStorage.getItem('pixie-pagesize:' + key); return PAGE_SIZES.includes(n) ? n : 20; }

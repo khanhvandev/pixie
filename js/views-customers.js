@@ -58,7 +58,7 @@ async function viewCustomerForm(id) {
   const active = orders.filter(o => ['held', 'confirmed', 'rented', 'returned'].includes(o.status));
 
   render(`
-    <div class="page-head"><div><a class="back" href="#/customers">‹ Khách hàng</a><h1>${id ? esc(c.name) : 'Thêm khách'}</h1></div>
+    <div class="page-head"><div><a class="back" href="#/customers">Khách hàng</a><h1>${id ? esc(c.name) : 'Thêm khách'}</h1></div>
       ${id ? `<div class="row"><a class="btn" href="#/orders/new?customer=${c.id}">+ Tạo đơn cho khách</a><button class="btn danger-outline" id="btnDel">Xoá khách</button></div>` : ''}</div>
     ${id ? blacklistWarn(await blacklistCheck(c.name, c.phone)) : ''}
     <div class="grid2">
