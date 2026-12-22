@@ -1018,3 +1018,6 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea
 input:focus, select:focus, textarea:focus, .fl:focus-within { border-color: var(--matcha) !important; box-shadow: 0 0 0 3px rgba(111, 143, 63, .16); outline: none; }
 .fl input:focus { box-shadow: none; }
 .chip, .seg { border-color: var(--line-strong); }
+/* Ô "Giá riêng" cách nút Thêm máy */
+#overrideRow { margin-top: 12px; }
+.fl.mt { margin-top: 12px; }

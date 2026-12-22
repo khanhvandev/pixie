@@ -216,7 +216,9 @@ function backTarget(key, selfPrefix, fallback) {
     const path = prev.replace(/^#\/?/, '').split('?')[0];
     // từ trang danh sách / lịch / tổng quan thì nhớ; từ trang tạo/sửa khác thì về mặc định
     const ok = !path.includes('/') || /^customers\/[^/]+$|^assets\/[^/]+$/.test(path);
-    sessionStorage.setItem(sk, ok ? prev : fallback);
+    // vừa tạo đơn xong: quay về nơi đã mở màn tạo đơn (VD lịch thuê)
+    const fromNew = path === 'orders/new' && key !== 'new' && sessionStorage.getItem('pixie-back:new');
+    sessionStorage.setItem(sk, fromNew || (ok ? prev : fallback));
   }
   const href = sessionStorage.getItem(sk) || fallback;
   const path = href.replace(/^#\/?/, '').split('?')[0];

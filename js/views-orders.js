@@ -111,7 +111,7 @@ async function viewOrderForm(id, q = {}) {
 
   render(`
     <div class="page-head"><div>
-      <a class="back" href="${id ? '#/orders/' + id : '#/orders'}">${id ? esc(o.code) : 'Đơn thuê'}</a>
+      ${id ? `<a class="back" href="#/orders/${id}">${esc(o.code)}</a>` : (b => `<a class="back" href="${b.href}">${esc(b.label)}</a>`)(backTarget('new', '#/orders/new', '#/orders'))}
       <h1>${id ? 'Sửa đơn ' + esc(o.code) : 'Tạo đơn thuê'}</h1></div>${id ? badge(dispStatus(o)) : ''}</div>
     <div class="grid2 of">
       <div class="col">
