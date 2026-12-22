@@ -481,6 +481,9 @@ async function viewOrderDetail(id, q = {}) {
   if (['draft', 'held', 'expired', 'confirmed'].includes(st) && o.bookingDeposit && o.bookingDeposit.amount && !o.bookingDeposit.received) actions.unshift(`<button class="btn" id="btnBd">Nhận cọc giữ lịch</button>`);
   if (st === 'cancelled') actions.unshift(`<button class="btn" id="btnKeep">Sửa tiền giữ lại</button>`);
 
+  // Thứ tự: Huỷ/Xoá → nút phụ → nút chính (bên phải)
+  const sortActions = list => [...list].sort((x, y) => rank(x) - rank(y));
+  const rank = h => /danger/.test(h) ? 0 : /primary/.test(h) ? 2 : 1;
   const docs = (o.documents || []).map(d => esc(d.type) + (d.note ? ` (${esc(d.note)})` : '')).join(', ');
   const ho = o.handover, rt = o.ret, se = o.settlement;
   const photoBlock = kind => {
@@ -539,7 +542,7 @@ async function viewOrderDetail(id, q = {}) {
             ${se.tip ? `<dt>Tiền tip</dt><dd>${money(se.tip)}</dd>` : ''}
             <dt>Trạng thái</dt><dd>${se.paid ? '<span class="ok-text">Đã thanh toán xong</span>' : '<span class="err-text">Chưa thu/hoàn xong</span>'}</dd>
           </dl></section>` : ''}
-        <div class="row actions">${actions.join('')}</div>
+        <div class="row actions">${sortActions(actions).join('')}</div>
       </div>
       <div class="col">
         ${hasFinal ? `<div class="seg full"><a href="javascript:void 0" data-inv="deposit">Hoá đơn cọc</a><a href="javascript:void 0" class="on" data-inv="final">Hoá đơn thanh toán</a></div>` : ''}

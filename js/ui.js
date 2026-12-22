@@ -156,6 +156,8 @@ function emptyPage(msg, back = '#/') {
 
 /* ---------- Lưu ảnh hoá đơn (gửi khách qua Zalo/Messenger) ---------- */
 let _h2c;
+// html2canvas vẽ bóng đổ thành lớp xám phủ cả ảnh: tắt bóng trong bản chụp
+const H2C_OPTS = { backgroundColor: '#fffefa', scale: 2, onclone: doc => { doc.querySelectorAll('.invoice, .pl-card').forEach(e => { e.style.boxShadow = 'none'; }); } };
 function loadHtml2canvas() {
   if (window.html2canvas) return Promise.resolve(window.html2canvas);
   return _h2c || (_h2c = new Promise((res, rej) => {
@@ -170,7 +172,7 @@ async function saveInvoiceImage(el, name, mode = 'auto') {
   if (!el) return;
   try {
     const h2c = await loadHtml2canvas();
-    const canvas = await h2c(el, { backgroundColor: '#fffefa', scale: 2 });
+    const canvas = await h2c(el, H2C_OPTS);
     const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
     const file = new File([blob], name + '.png', { type: 'image/png' });
     const canShare = navigator.canShare && navigator.canShare({ files: [file] });
@@ -195,7 +197,7 @@ async function saveInvoiceImage(el, name, mode = 'auto') {
 function copyInvoiceImage(el, name, what = 'ảnh đơn') {
   if (!el) return;
   const blobP = loadHtml2canvas()
-    .then(h2c => h2c(el, { backgroundColor: '#fffefa', scale: 2 }))
+    .then(h2c => h2c(el, H2C_OPTS))
     .then(c => new Promise(r => c.toBlob(r, 'image/png')));
   if (!(navigator.clipboard && window.ClipboardItem)) {
     toast('Máy này chưa sao chép ảnh được, đã chuyển sang lưu ảnh.');

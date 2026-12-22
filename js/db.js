@@ -338,7 +338,9 @@ function invoiceDue(o, kind) {
 
 function buildInvoice(o, s, kind) {
   const isFinal = kind === 'final' && !!o.settlement;
-  const title = isFinal ? 'Thanh toán khi trả đồ' : 'Xác nhận thuê và thu cọc';
+  // Có tiền cọc (cọc lấy máy hoặc cọc giữ lịch) mới ghi "và thu cọc"
+  const hasDeposit = !!((o.deposit && o.deposit.amount) || (o.bookingDeposit && (o.bookingDeposit.amount || o.bookingDeposit.received)));
+  const title = isFinal ? 'Thanh toán khi trả đồ' : hasDeposit ? 'Xác nhận đặt lịch và thu cọc' : 'Xác nhận đã đặt lịch';
   let greet = fillMsg(isFinal ? (s.msgFinal || MSG_FINAL) : (s.msgConfirm || MSG_CONFIRM), o);
   const dur = o.days ? daysText(o.days) : durText(o.endAt - o.startAt);
   const items = (o.items || []).map(it => ({

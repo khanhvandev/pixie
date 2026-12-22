@@ -1021,3 +1021,20 @@ input:focus, select:focus, textarea:focus, .fl:focus-within { border-color: var(
 /* Ô "Giá riêng" cách nút Thêm máy */
 #overrideRow { margin-top: 12px; }
 .fl.mt { margin-top: 12px; }
+/* Chi tiết đơn: nút thao tác căn phải, nút chính ngoài cùng bên phải */
+.row.actions { justify-content: flex-end; }
+
+/* Hoá đơn: dải lá trà ở đầu + lá chìm ở góc */
+.invoice { padding-top: 36px; padding-bottom: 34px; overflow: hidden; }
+.invoice > * { position: relative; z-index: 1; }
+.invoice::before {
+  content: ''; position: absolute; z-index: 0; left: 18px; right: 18px; top: 12px; bottom: 12px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='14' viewBox='0 0 30 14'%3E%3Cpath d='M3 12C3 6.5 7 2.5 13 2.5c0 5.5-4 9.5-10 9.5z' fill='%236f8f3f' fill-opacity='.55'/%3E%3Cpath d='M3 12l6-5' stroke='%23fffdf6' stroke-width='.9' stroke-linecap='round'/%3E%3Cpath d='M27 2.5c0 5.5-4 9.5-10 9.5 0-5.5 4-9.5 10-9.5z' fill='%23a6c46a' fill-opacity='.6'/%3E%3Cpath d='M27 2.5l-6 5' stroke='%23fffdf6' stroke-width='.9' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x top / 30px 14px, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='14' viewBox='0 0 30 14'%3E%3Cpath d='M3 12C3 6.5 7 2.5 13 2.5c0 5.5-4 9.5-10 9.5z' fill='%236f8f3f' fill-opacity='.55'/%3E%3Cpath d='M3 12l6-5' stroke='%23fffdf6' stroke-width='.9' stroke-linecap='round'/%3E%3Cpath d='M27 2.5c0 5.5-4 9.5-10 9.5 0-5.5 4-9.5 10-9.5z' fill='%23a6c46a' fill-opacity='.6'/%3E%3Cpath d='M27 2.5l-6 5' stroke='%23fffdf6' stroke-width='.9' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x bottom / 30px 14px;
+  -webkit-mask: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+          mask: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+}
+.invoice::after {
+  content: ''; position: absolute; z-index: 0; right: -26px; bottom: -22px; width: 190px; height: 190px; transform: rotate(-12deg);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M10 90C10 45 40 12 92 10c-2 50-34 80-82 80z' fill='%236f8f3f'/%3E%3Cpath d='M10 90L62 40M34 66l-2-18M48 52l14 2M24 78l-12-4' stroke='%23fffdf6' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") no-repeat center / contain;
+  opacity: .07; pointer-events: none;
+}
