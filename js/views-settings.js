@@ -176,6 +176,14 @@ async function viewSettingsShop() {
         <textarea id="rules" rows="4" aria-label="Quy định thuê">${esc(s.rules)}</textarea>
         <div class="hint">Chép vào mỗi đơn mới, sửa riêng cho từng đơn được.</div>
       </section>
+      <section class="card"><h3>Giờ lấy & trả máy</h3>
+        <label class="check"><input type="checkbox" id="earlyPickup" ${s.earlyPickup ? 'checked' : ''}> Cho lấy máy từ tối hôm trước</label>
+        <div class="row2 mt">
+          <label><span id="pickLbl">${s.earlyPickup ? 'Giờ lấy (tối hôm trước)' : 'Giờ lấy (ngày thuê)'}</span><input id="pickupAt" type="time" step="1800" value="${esc(s.pickupAt)}"></label>
+          <label>Giờ trả (ngày cuối)<input id="returnAt" type="time" step="1800" value="${esc(s.returnAt)}"></label>
+        </div>
+        <div class="hint">Khi tạo đơn, chọn "Ngày thuê" là tự điền giờ lấy/trả. Ví dụ thuê 1 ngày 24/12: lấy 22:00 ngày 23/12, trả 22:00 ngày 24/12.</div>
+      </section>
       <section class="card"><h3>Trả trễ & thời gian đệm</h3>
         <label>Ân hạn trả trễ
           <div class="row nowrap"><input id="lateGrace" type="number" min="0" value="${s.lateGraceUnit === 'hour' ? Math.round(s.lateGraceMin / 60 * 10) / 10 : s.lateGraceMin}">
@@ -187,6 +195,7 @@ async function viewSettingsShop() {
       <div class="row end"><button class="btn primary" type="submit">Lưu</button></div>
     </form>`);
   let graceUnit = s.lateGraceUnit === 'hour' ? 'hour' : 'min';
+  $('#earlyPickup').onchange = e => { $('#pickLbl').textContent = e.target.checked ? 'Giờ lấy (tối hôm trước)' : 'Giờ lấy (ngày thuê)'; };
   $$('[data-gu]').forEach(a => a.onclick = () => { graceUnit = a.dataset.gu; $$('[data-gu]').forEach(x => x.classList.toggle('on', x === a)); });
   $('#f').onsubmit = async e => {
     e.preventDefault();
@@ -199,6 +208,9 @@ async function viewSettingsShop() {
       bufferMin: Math.max(0, parseInt($('#bufferMin').value, 10) || 0),
       lateGraceMin: Math.min(24 * 60, Math.round(graceUnit === 'hour' ? g * 60 : g)),
       lateGraceUnit: graceUnit,
+      earlyPickup: $('#earlyPickup').checked,
+      pickupAt: $('#pickupAt').value || '22:00',
+      returnAt: $('#returnAt').value || '22:00',
     });
     toast('Đã lưu');
   };

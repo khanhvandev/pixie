@@ -4,8 +4,8 @@
   --card: #fffefa;
   --text: #272a20;          /* nâu trà đậm */
   --muted: #777b6b;
-  --line: #e7e4d6;
-  --line-strong: #d6d2c0;
+  --line: #dcd8c6;
+  --line-strong: #c3bea6;
 
   --matcha: #6f8f3f;        /* matcha */
   --matcha-deep: #43592a;   /* matcha đậm – nút chính */
@@ -988,3 +988,33 @@ main { width: 100%; }
 .card-title-row .row { gap: 8px; flex-wrap: nowrap; }
 .tip-row { margin-top: 12px; }
 .btn:disabled, .btn[disabled] { opacity: .45; cursor: not-allowed; pointer-events: none; box-shadow: none; }
+
+/* Tạo đơn: ngày thuê */
+.rent-day { margin-bottom: 4px; }
+.rent-day input { flex: 1; }
+.rent-hint { margin: 0 0 12px 2px; font-size: 12.5px; }
+.chip-shift small { color: var(--muted); font-weight: 400; margin-left: 2px; }
+
+/* Lịch: dấu lấy máy tối hôm trước */
+.eve-mark { font-style: normal; font-weight: 600; font-size: .85em; padding: 0 5px; margin-right: 2px; border-radius: 5px; background: rgba(255, 255, 255, .55); white-space: nowrap; }
+
+/* Lịch: kẻ ô đậm hơn cho dễ nhìn trên màn hình lớn */
+.cal-month, .cal-week, .cal-tl { --line: #d8d4c2; border-color: #d8d4c2; }
+.cal-month .mw-day, .cal-tl .tl-dh, .cal-tl .tl-unit, .cal-week .day-col { border-right-color: #d8d4c2; }
+.cal-month .mw, .cal-tl .tl-row { border-bottom-color: #cfcab6; }
+.cal-month .month-grid.head div, .cal-week .week-grid.head div, .cal-tl .tl-head { border-bottom: 1px solid #cfcab6; }
+.cal-month .mw-day.wkend, .cal-tl .tl-dh.wkend { background: #f4f2e7; }
+.cal-month .mw-day.other { background: #f1efe5; }
+/* Theo máy: ô ngày kéo hết chiều cao hàng (kẻ dọc liền, không hở) */
+.tl-row { align-items: stretch; }
+.tl-track { align-self: stretch; }
+/* Kẻ dọc nằm trên nền cột hôm nay (không bị che) */
+.tl-track { background-image:
+    repeating-linear-gradient(to right, transparent 0, transparent calc(var(--cw) - 1px), var(--line) calc(var(--cw) - 1px), var(--line) var(--cw)),
+    linear-gradient(to right, transparent calc(var(--today) * var(--cw) - 1px), var(--matcha-softer) calc(var(--today) * var(--cw) - 1px), var(--matcha-softer) calc((var(--today) + 1) * var(--cw) - 1px), transparent calc((var(--today) + 1) * var(--cw) - 1px)); }
+/* Ô nhập: viền rõ hơn, focus nổi bật */
+input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { border-color: var(--line-strong); }
+.fl input, .fl select { border: 0; }
+input:focus, select:focus, textarea:focus, .fl:focus-within { border-color: var(--matcha) !important; box-shadow: 0 0 0 3px rgba(111, 143, 63, .16); outline: none; }
+.fl input:focus { box-shadow: none; }
+.chip, .seg { border-color: var(--line-strong); }

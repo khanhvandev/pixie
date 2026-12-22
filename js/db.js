@@ -92,7 +92,32 @@ const DEFAULT_SETTINGS = {
   notifyEvening: true,
   eveningAt: '22:00',
   notifyLeadMin: 30,
+  // Giờ lấy/trả mặc định khi chọn "Ngày thuê"
+  earlyPickup: true,      // cho lấy máy từ tối hôm trước
+  pickupAt: '22:00',      // giờ lấy máy tối hôm trước (hoặc sáng ngày thuê nếu tắt)
+  returnAt: '22:00',      // giờ trả máy ngày cuối
+  // Ca thuê trong ngày (tính 0,5 ngày)
+  shifts: [
+    { name: 'Ca sáng', from: '06:00', to: '12:00' },
+    { name: 'Ca chiều', from: '13:00', to: '19:00' },
+    { name: 'Ca tối', from: '19:10', to: '22:00' },
+  ],
 };
+/** Ngày thuê → giờ lấy/trả. day = 0h ngày thuê đầu tiên, days = số ngày (>=1) */
+/** '06:00' → '6h', '19:10' → '19h10' */
+function shortHM(t) { return String(t).replace(/^0?(\d+):(\d\d)$/, (m, h, mm) => h + 'h' + (mm === '00' ? '' : mm)); }
+function hm(v, def) { const m = /^(\d{1,2}):(\d{2})$/.exec(v || def); return (+m[1]) * HOUR + (+m[2]) * MIN; }
+function rentWindow(day, days, s) {
+  const n = Math.max(1, Math.ceil(days));
+  const startAt = s.earlyPickup ? day - DAY + hm(s.pickupAt, '22:00') : day + hm(s.pickupAt, '09:00');
+  const endAt = day + (n - 1) * DAY + hm(s.returnAt, '22:00');
+  return { startAt, endAt };
+}
+/** Ngược lại: từ giờ lấy máy suy ra ngày thuê */
+function rentDayOf(startAt, s) {
+  const d0 = startOfDay(startAt);
+  return s.earlyPickup && startAt - d0 >= 18 * HOUR ? d0 + DAY : d0;
+}
 async function getSettings() {
   const s = { ...DEFAULT_SETTINGS };
   (await db.settings.toArray()).forEach(r => { s[String(r.key).replace(/^#/, '')] = r.value; });

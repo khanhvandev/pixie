@@ -76,15 +76,15 @@ async function viewOrderForm(id, q = {}) {
     o.bookingDeposit = o.bookingDeposit || { amount: 0, received: false };
     o.daysManual = o.daysManual ?? (o.days != null && o.days !== billingDays(o.endAt - o.startAt));
   } else {
-    const start = Math.ceil(Date.now() / (30 * MIN)) * 30 * MIN;
+    const w = rentWindow(startOfDay(Date.now()) + DAY, 1, s);
     o = {
-      status: 'new', customerName: '', customerPhone: '', startAt: start, endAt: start + DAY, days: 1, daysManual: false,
+      status: 'new', customerName: '', customerPhone: '', startAt: w.startAt, endAt: w.endAt, days: 1, daysManual: false,
       items: [], bookingDeposit: { amount: 0, received: false }, deposit: { amount: 0, method: 'cash', received: false }, documents: [],
       otherCollateral: '', rules: s.rules, note: '', rentOverride: null,
     };
     if (q.d && fromInputDate(q.d)) {
-      const d0 = fromInputDate(q.d) + 9 * 3600000;
-      if (d0 > Date.now() - DAY) { o.startAt = d0; o.endAt = d0 + 12 * 3600000; }
+      const d0 = fromInputDate(q.d);
+      if (d0 > Date.now() - DAY) { const w = rentWindow(d0, 1, s); o.startAt = w.startAt; o.endAt = w.endAt; }
     }
     if (q.unit) {
       const u = await db.units.get(q.unit);
@@ -124,12 +124,15 @@ async function viewOrderForm(id, q = {}) {
           <div id="blWarn"></div>
         </section>
         <section class="card">
+          <label class="fl rent-day"><span>Ngày thuê</span><input id="rentDay" type="date" value="${toInputDate(rentDayOf(o.startAt, s))}" aria-label="Ngày thuê"></label>
+          <div class="hint rent-hint">${s.earlyPickup ? `Lấy từ ${esc(s.pickupAt)} tối hôm trước` : `Lấy ${esc(s.pickupAt)}`} · trả ${esc(s.returnAt)} ngày cuối · <a href="#/settings/shop">đổi giờ</a></div>
           <div class="row2">
             <label class="fl"><span>Lấy</span><input id="tStart" type="datetime-local" step="1800" value="${toInputDT(o.startAt)}"></label>
             <label class="fl"><span>Trả</span><input id="tEnd" type="datetime-local" step="1800" value="${toInputDT(o.endAt)}"></label>
           </div>
           <div class="row between of-days">
-            <div class="chips">${[[0.5, '6 tiếng'], [1, '1 ngày'], [2, '2 ngày'], [3, '3 ngày'], [7, '1 tuần']]
+            <div class="chips">${(s.shifts || []).map((sh, i) => `<button type="button" class="chip chip-shift" data-shift="${i}" title="${esc(sh.from)}–${esc(sh.to)}">${esc(sh.name)} <small>${esc(shortHM(sh.from))}–${esc(shortHM(sh.to))}</small></button>`).join('')}
+              ${[[1, '1 ngày'], [2, '2 ngày'], [3, '3 ngày'], [7, '1 tuần']]
               .map(([d, l]) => `<button type="button" class="chip" data-days="${d}">${l}</button>`).join('')}</div>
             <label class="fl sm" title="Số ngày tính tiền (bước 0,5)"><span>Tính</span><input id="days" type="number" min="0.5" step="0.5" value="${o.days ?? ''}"><span>ngày</span></label>
           </div>
@@ -268,7 +271,7 @@ async function viewOrderForm(id, q = {}) {
         <button type="button" class="icon-btn" data-rm="${i}" title="Bỏ máy này">×</button>
       </div>
       ${conflict ? `<div class="err-text">${esc(it.unitLabel)} đã có đơn ${esc(conflict.code)}. Chọn máy khác.</div>` : ''}`;
-    }).join('') : '<div class="empty sm">Chưa chọn máy</div>';
+    }).join('') : '';
     drawTotals();
   };
 
@@ -312,10 +315,45 @@ async function viewOrderForm(id, q = {}) {
   $('#tStart').addEventListener('change', drawItems);
   $('#tEnd').addEventListener('change', drawItems);
   $('#days').addEventListener('change', () => { o.daysManual = true; drawItems(); });
+  // Ngày thuê + số ngày → tự điền giờ lấy/trả theo giờ mặc định của shop
+  let chosenDays = billingDays(o.endAt - o.startAt) || 1;
+  const applyRentDay = () => {
+    const day = fromInputDate($('#rentDay').value);
+    if (!day) return;
+    const w = rentWindow(day, Math.max(1, chosenDays), s);
+    $('#tStart').value = toInputDT(w.startAt);
+    $('#tEnd').value = toInputDT(w.endAt);
+    o.daysManual = false;
+    drawItems();
+  };
+  $('#rentDay').addEventListener('change', applyRentDay);
+  $('#tStart').addEventListener('change', () => { const st = fromInputDT($('#tStart').value); if (st) $('#rentDay').value = toInputDate(rentDayOf(st, s)); });
+  // Ca thuê: lấy/trả trong ngày thuê, tính 0,5 ngày
+  $$('[data-shift]').forEach(b => b.onclick = () => {
+    const sh = s.shifts[+b.dataset.shift];
+    const rd = fromInputDate($('#rentDay').value) || startOfDay(fromInputDT($('#tStart').value) || Date.now());
+    const st = rd + hm(sh.from, '06:00');
+    $('#tStart').value = toInputDT(st); $('#tEnd').value = toInputDT(rd + hm(sh.to, '12:00'));
+    $('#rentDay').value = toInputDate(rd);
+    o.daysManual = true; $('#days').value = 0.5;
+    drawItems();
+  });
   $$('[data-days]').forEach(b => b.onclick = () => {
+    const d = Number(b.dataset.days);
+    const rd = fromInputDate($('#rentDay').value);
+    if (d === 0.5 && rd) {   // 6 tiếng: trong ngày thuê, trả đúng giờ trả mặc định
+      const end = rd + hm(s.returnAt, '22:00');
+      $('#tStart').value = toInputDT(end - HALF_DAY_HOURS * HOUR); $('#tEnd').value = toInputDT(end);
+      o.daysManual = true; $('#days').value = d; drawItems();
+      return;
+    }
+    if (d >= 1 && $('#rentDay').value) {
+      chosenDays = d; applyRentDay();
+      o.daysManual = true; $('#days').value = d; drawItems();
+      return;
+    }
     const st = fromInputDT($('#tStart').value);
     if (!st) return;
-    const d = Number(b.dataset.days);
     $('#tEnd').value = toInputDT(st + (d === 0.5 ? HALF_DAY_HOURS * HOUR : d * DAY));
     o.daysManual = true; $('#days').value = d;
     drawItems();
