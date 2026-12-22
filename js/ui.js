@@ -178,7 +178,7 @@ function decoPng() {
     g.fillStyle = '#6f8f3f'; g.fill(new Path2D('M10 90C10 45 40 12 92 10c-2 50-34 80-82 80z'));
     g.strokeStyle = '#fffdf6'; g.lineWidth = 3; g.lineCap = 'round'; g.stroke(new Path2D('M10 90L62 40M34 66l-2-18M48 52l14 2M24 78l-12-4'));
   });
-  return (_decoPng = `.invoice::before { background-image: url("${band}"), url("${band}") !important; } .invoice::after { background-image: url("${leaf}") !important; }`);
+  return (_decoPng = { band, leaf });
 }
 /** Vẽ một <svg> (chỉ path/rect) ra PNG bằng canvas, theo màu tính từ CSS */
 function svgToPng(svg, win) {
@@ -206,9 +206,17 @@ let _decoCss = '';
 const H2C_OPTS = { backgroundColor: '#fffefa', scale: 2, onclone: doc => {
   const win = doc.defaultView;
   doc.querySelectorAll('.invoice, .pl-card').forEach(e => { e.style.boxShadow = 'none'; });
-  let css = _decoCss;
-  if (css === '') { try { css = decoPng(); } catch (e) { console.warn('deco', e); css = '.invoice::before, .invoice::after { display: none !important; }'; } }
-  const st = doc.createElement('style'); st.textContent = css; doc.head.appendChild(st);
+  // html2canvas đã chép ::before/::after thành thẻ thật (style inline, còn ảnh nền SVG): đổi sang PNG hoặc bỏ
+  let png = null;
+  if (_decoCss === '') { try { png = decoPng(); } catch (e) { console.warn('deco', e); } }
+  doc.querySelectorAll('[style]').forEach(e => {
+    if ((e.getAttribute('style') || '').includes('mask')) { e.style.mask = 'none'; e.style.webkitMask = 'none'; }
+    const bg = e.style.backgroundImage || '';
+    if (!bg.includes('image/svg')) return;
+    if (!png) { e.style.backgroundImage = 'none'; return; }
+    const n = (bg.match(/url\(/g) || []).length;
+    e.style.backgroundImage = n > 1 ? `url("${png.band}"), url("${png.band}")` : `url("${png.leaf}")`;
+  });
   doc.querySelectorAll('svg').forEach(svg => {
     try {
       const src = svgToPng(svg, win); if (!src) return;
