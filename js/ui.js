@@ -193,7 +193,8 @@ function svgToCanvas(svg, win) {
       const cs = win.getComputedStyle(el);
       let p;
       if (el.tagName.toLowerCase() === 'rect') {
-        p = new Path2D(); p.rect(+el.getAttribute('x') || 0, +el.getAttribute('y') || 0, parseFloat(el.getAttribute('width')) || 0, parseFloat(el.getAttribute('height')) || 0);
+        p = new Path2D(); const len = (v, full) => /%$/.test(v || '') ? parseFloat(v) / 100 * full : parseFloat(v) || 0;
+        p.rect(len(el.getAttribute('x'), vb[2]), len(el.getAttribute('y'), vb[3]), len(el.getAttribute('width'), vb[2]), len(el.getAttribute('height'), vb[3]));
       } else p = new Path2D(el.getAttribute('d') || '');
       const fill = el.getAttribute('fill') || cs.fill, stroke = el.getAttribute('stroke') || cs.stroke;
       if (fill && fill !== 'none') { g.fillStyle = fill; g.fill(p); }
@@ -220,24 +221,29 @@ const H2C_OPTS = { backgroundColor: '#fffefa', scale: 2, onclone: doc => {
     const n = (bg.match(/url\(/g) || []).length;
     e.style.backgroundImage = n > 1 ? `url("${png.band}"), url("${png.band}")` : `url("${png.leaf}")`;
   });
-  doc.querySelectorAll('svg').forEach(svg => {
-    try {
-      const r = svg.getBoundingClientRect();
-      const cv = svgToCanvas(svg, win); if (!cv) return;
-      cv.style.cssText = `width:${r.width}px;height:${r.height}px;display:block`;
-      svg.replaceWith(cv);
-    } catch (e) { console.warn('svg', e); svg.remove(); }
-  });
 } };
 /** Chụp el thành PNG; nếu Safari vẫn chặn (SecurityError) thì chụp lại không có hoạ tiết lá */
 async function captureBlob(el) {
   const h2c = await loadHtml2canvas();
   const shot = async () => { const c = await h2c(el, H2C_OPTS); return await new Promise((res, rej) => { try { c.toBlob(b => b ? res(b) : rej(new Error('Không tạo được ảnh')), 'image/png'); } catch (e) { rej(e); } }); };
-  try { return await shot(); } catch (e) {
-    if (!(e && e.name === 'SecurityError')) throw e;
-    _decoCss = '.invoice::before, .invoice::after { display: none !important; }';
-    return await shot();
-  }
+  // Đổi tạm các <svg> (logo, mã QR) trên trang thật sang <canvas> đã vẽ sẵn rồi mới chụp:
+  // Safari vẽ SVG / ảnh tạo trong bản sao thành ô trắng, còn canvas thì html2canvas chép nguyên điểm ảnh.
+  const swaps = [];
+  el.querySelectorAll('svg').forEach(svg => {
+    try {
+      const r = svg.getBoundingClientRect();
+      const cv = svgToCanvas(svg, window); if (!cv) return;
+      cv.style.cssText = `width:${r.width}px;height:${r.height}px;display:block`;
+      svg.replaceWith(cv); swaps.push([cv, svg]);
+    } catch (e) { console.warn('svg', e); }
+  });
+  try {
+    try { return await shot(); } catch (e) {
+      if (!(e && e.name === 'SecurityError')) throw e;
+      _decoCss = '.invoice::before, .invoice::after { display: none !important; }';
+      return await shot();
+    }
+  } finally { swaps.forEach(([cv, svg]) => cv.replaceWith(svg)); }
 }
 function loadHtml2canvas() {
   if (window.html2canvas) return Promise.resolve(window.html2canvas);
