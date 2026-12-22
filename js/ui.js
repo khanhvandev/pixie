@@ -181,35 +181,34 @@ function decoPng() {
   });
   return (_decoPng = { band, leaf });
 }
-/** Vẽ một <svg> (chỉ path/rect) lên <canvas> theo màu tính từ CSS.
- *  Dùng canvas thay <img> vì Safari hay vẽ <img> mới tạo thành ô trắng (ảnh chưa kịp tải). */
-function svgToCanvas(svg, win) {
+/** Vẽ một <svg> (chỉ path/rect) lên context g, theo màu tính từ CSS, kích thước = khung svg trên trang */
+function svgDraw(svg, g) {
   const r = svg.getBoundingClientRect();
   const vb = (svg.getAttribute('viewBox') || `0 0 ${r.width} ${r.height}`).split(/[\s,]+/).map(Number);
-  if (!r.width || !r.height || vb.length < 4) return null;
-  return pathCanvas(win.document, r.width, r.height, 3, g => {
-    g.scale(r.width / vb[2], r.height / vb[3]); g.translate(-vb[0], -vb[1]);
-    svg.querySelectorAll('path, rect').forEach(el => {
-      const cs = win.getComputedStyle(el);
-      let p;
-      if (el.tagName.toLowerCase() === 'rect') {
-        p = new Path2D(); const len = (v, full) => /%$/.test(v || '') ? parseFloat(v) / 100 * full : parseFloat(v) || 0;
-        p.rect(len(el.getAttribute('x'), vb[2]), len(el.getAttribute('y'), vb[3]), len(el.getAttribute('width'), vb[2]), len(el.getAttribute('height'), vb[3]));
-      } else p = new Path2D(el.getAttribute('d') || '');
-      const fill = el.getAttribute('fill') || cs.fill, stroke = el.getAttribute('stroke') || cs.stroke;
-      if (fill && fill !== 'none') { g.fillStyle = fill; g.fill(p); }
-      if (stroke && stroke !== 'none') {
-        g.strokeStyle = stroke; g.lineWidth = parseFloat(cs.strokeWidth) || 1;
-        g.lineCap = cs.strokeLinecap || 'butt'; g.lineJoin = cs.strokeLinejoin || 'miter'; g.stroke(p);
-      }
-    });
+  if (!r.width || !r.height || vb.length < 4) return;
+  g.scale(r.width / vb[2], r.height / vb[3]); g.translate(-vb[0], -vb[1]);
+  const len = (v, full) => /%$/.test(v || '') ? parseFloat(v) / 100 * full : parseFloat(v) || 0;
+  svg.querySelectorAll('path, rect').forEach(el => {
+    const cs = getComputedStyle(el);
+    let p;
+    if (el.tagName.toLowerCase() === 'rect') {
+      p = new Path2D();
+      p.rect(len(el.getAttribute('x'), vb[2]), len(el.getAttribute('y'), vb[3]), len(el.getAttribute('width'), vb[2]), len(el.getAttribute('height'), vb[3]));
+    } else p = new Path2D(el.getAttribute('d') || '');
+    const fill = el.getAttribute('fill') || cs.fill, stroke = el.getAttribute('stroke') || cs.stroke;
+    if (fill && fill !== 'none') { g.fillStyle = fill; g.fill(p); }
+    if (stroke && stroke !== 'none') {
+      g.strokeStyle = stroke; g.lineWidth = parseFloat(cs.strokeWidth) || 1;
+      g.lineCap = cs.strokeLinecap || 'butt'; g.lineJoin = cs.strokeLinejoin || 'miter'; g.stroke(p);
+    }
   });
 }
 let _decoCss = '';
 const H2C_OPTS = { backgroundColor: '#fffefa', scale: 2, onclone: doc => {
   const win = doc.defaultView;
   doc.querySelectorAll('.invoice, .pl-card').forEach(e => { e.style.boxShadow = 'none'; });
-  doc.querySelectorAll('.invoice').forEach(e => { e.style.backgroundImage = 'none'; });   // vết khuyết vé (radial-gradient) bị vẽ thành chấm tròn ở góc
+  doc.querySelectorAll('.invoice').forEach(e => { e.style.backgroundImage = 'none'; });
+  doc.querySelectorAll('svg').forEach(e => { e.style.visibility = 'hidden'; });   // logo, mã QR: vẽ thẳng lên ảnh sau khi chụp   // vết khuyết vé (radial-gradient) bị vẽ thành chấm tròn ở góc
   // html2canvas đã chép ::before/::after thành thẻ thật (style inline, còn ảnh nền SVG): đổi sang PNG hoặc bỏ
   let png = null;
   if (_decoCss === '') { try { png = decoPng(); } catch (e) { console.warn('deco', e); } }
@@ -223,27 +222,59 @@ const H2C_OPTS = { backgroundColor: '#fffefa', scale: 2, onclone: doc => {
   });
 } };
 /** Chụp el thành PNG; nếu Safari vẫn chặn (SecurityError) thì chụp lại không có hoạ tiết lá */
+/** Hoá đơn dạng ngang: đầu hoá đơn ở trên, chi tiết bên trái, số tiền + mã QR bên phải.
+ *  Đổi cấu trúc ngay trên phần tử (dùng cả khi hiển thị lẫn khi chụp ảnh gửi khách). */
+function wideLayout(c) {
+  if (!c || c.classList.contains('iv-wide') || !c.classList.contains('invoice') || c.classList.contains('iv-mini')) return c;
+  c.classList.add('iv-wide');
+  const pick = sel => { const n = c.querySelector(':scope > ' + sel); if (n) n.remove(); return n; };
+  const head = document.createElement('div'); head.className = 'iv-w-head';
+  ['.iv-shop', '.iv-code', '.iv-title', '.iv-greet'].forEach(sel => { const n = pick(sel); if (n) head.appendChild(n); });
+  const qr = c.querySelector(':scope > .iv-qr');
+  if (qr && qr.previousElementSibling && qr.previousElementSibling.tagName === 'HR') qr.previousElementSibling.remove();
+  const right = document.createElement('div'); right.className = 'iv-w-right';
+  if (qr) { const due = pick('.iv-due'); if (due) right.appendChild(due); right.appendChild(pick('.iv-qr')); }
+  const left = document.createElement('div'); left.className = 'iv-w-left';
+  [...c.children].forEach(n => left.appendChild(n));
+  const body = document.createElement('div'); body.className = 'iv-w-body' + (qr ? '' : ' noqr');
+  body.append(left); if (qr) body.append(right);
+  c.append(head, body);
+  return c;
+}
+/** Bản sao ngoài màn hình, khổ cố định gần vuông, chỉ dùng để chụp ảnh gửi khách */
+function wideCopy(el) {
+  if (!el.classList.contains('invoice') || el.classList.contains('iv-mini')) return null;
+  const c = wideLayout(el.cloneNode(true));
+  c.classList.add('iv-shot');
+  c.style.cssText = 'position:fixed;left:-10000px;top:0;margin:0;';
+  document.body.appendChild(c);
+  return c;
+}
 async function captureBlob(el) {
   const h2c = await loadHtml2canvas();
-  const shot = async () => { const c = await h2c(el, H2C_OPTS); return await new Promise((res, rej) => { try { c.toBlob(b => b ? res(b) : rej(new Error('Không tạo được ảnh')), 'image/png'); } catch (e) { rej(e); } }); };
-  // Đổi tạm các <svg> (logo, mã QR) trên trang thật sang <canvas> đã vẽ sẵn rồi mới chụp:
-  // Safari vẽ SVG / ảnh tạo trong bản sao thành ô trắng, còn canvas thì html2canvas chép nguyên điểm ảnh.
-  const swaps = [];
-  el.querySelectorAll('svg').forEach(svg => {
-    try {
+  const wide = wideCopy(el);
+  const target = wide || el;
+  // Safari vẽ SVG / ảnh / canvas trong bản chụp thành ô trắng: ẩn chúng khi chụp,
+  // rồi tự vẽ logo + mã QR thẳng lên ảnh kết quả, đúng vị trí trên trang.
+  const shot = async () => {
+    const er = target.getBoundingClientRect();
+    const c = await h2c(target, H2C_OPTS);
+    const k = c.width / er.width, g = c.getContext('2d');
+    target.querySelectorAll('svg').forEach(svg => {
       const r = svg.getBoundingClientRect();
-      const cv = svgToCanvas(svg, window); if (!cv) return;
-      cv.style.cssText = `width:${r.width}px;height:${r.height}px;display:block`;
-      svg.replaceWith(cv); swaps.push([cv, svg]);
-    } catch (e) { console.warn('svg', e); }
-  });
+      // html2canvas để lại phép co giãn/dời trên context: đặt lại về gốc trước khi vẽ
+      try { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.translate((r.left - er.left) * k, (r.top - er.top) * k); g.scale(k, k); svgDraw(svg, g); }
+      catch (e) { console.warn('svg', e); } finally { g.restore(); }
+    });
+    return await new Promise((res, rej) => { try { c.toBlob(b => b ? res(b) : rej(new Error('Không tạo được ảnh')), 'image/png'); } catch (e) { rej(e); } });
+  };
   try {
     try { return await shot(); } catch (e) {
       if (!(e && e.name === 'SecurityError')) throw e;
       _decoCss = '.invoice::before, .invoice::after { display: none !important; }';
       return await shot();
     }
-  } finally { swaps.forEach(([cv, svg]) => cv.replaceWith(svg)); }
+  } finally { if (wide) wide.remove(); }
 }
 function loadHtml2canvas() {
   if (window.html2canvas) return Promise.resolve(window.html2canvas);
@@ -273,6 +304,7 @@ function cachedBlob(el) {
 }
 let _warmT;
 function warmInvoiceShots() {
+  document.querySelectorAll('#main #inv > .invoice').forEach(wideLayout);
   clearTimeout(_warmT);
   _warmT = setTimeout(() => document.querySelectorAll('#main .invoice, #main .pl-card').forEach(el => { if (el.offsetParent) cachedBlob(el).catch(() => {}); }), 700);
 }

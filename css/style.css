@@ -1116,3 +1116,30 @@ label.btn { display: inline-flex; flex-direction: row; align-items: center; just
 /* Cọc giữ lịch không còn ô "Đã nhận": ô tiền kéo hết hàng */
 .dep-row #bdAmount { grid-column: 2 / 4; }
 .shot-preview { display: block; width: 100%; max-width: 360px; max-height: 62vh; object-fit: contain; margin: 12px auto; border: 1px solid var(--line); border-radius: 12px; -webkit-touch-callout: default; user-select: auto; }
+/* Ảnh hoá đơn gửi khách: bản ngang gần vuông (chỉ dùng khi chụp) */
+.invoice.iv-wide { font-size: 13.5px; }
+.invoice.iv-wide > .iv-w-head, .invoice.iv-wide > .iv-w-body { position: relative; z-index: 1; }
+.iv-wide .iv-w-head { text-align: center; padding-bottom: 14px; border-bottom: 1px dashed var(--line-strong); margin-bottom: 16px; }
+.iv-wide .iv-w-head .iv-greet { max-width: 520px; margin: 4px auto 0; }
+.iv-wide .iv-w-body { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 30px; align-items: start; }
+.iv-wide .iv-w-body.noqr { grid-template-columns: minmax(0, 1fr); }
+.iv-wide .iv-w-left > .iv-time:first-child { margin-top: 0; }
+.iv-wide .iv-w-right { display: flex; flex-direction: column; gap: 14px; }
+.iv-wide .iv-w-right .iv-due { margin: 0; }
+.iv-wide .iv-w-right .iv-qr-box { width: 210px; }
+.iv-wide .iv-w-left > hr:first-child { display: none; }
+.iv-wide .iv-w-right .iv-due { flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 12px; }
+.iv-wide .iv-w-right .iv-due b { white-space: nowrap; font-size: 22px; }
+/* ===== Hoá đơn dạng ngang (hiển thị + ảnh gửi khách) ===== */
+.grid2.iv-page { grid-template-columns: minmax(280px, 1fr) minmax(0, 720px); }
+.iv-page #inv { container-type: inline-size; }
+.iv-page .row.iv-actions, .iv-page .seg.full, .iv-page .qr-missing { max-width: 720px; }
+.invoice.iv-wide { max-width: 720px; padding: 38px 30px 40px !important; }
+.invoice.iv-wide:has(.noqr) { max-width: 560px; }
+.invoice.iv-wide.iv-shot { width: 720px; max-width: none; padding: 40px 34px 42px !important; }
+.invoice.iv-wide.iv-shot:has(.noqr) { width: 520px; }
+@container (max-width: 560px) {
+  .iv-wide .iv-w-body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .iv-wide .iv-w-right .iv-qr-box { width: 200px; }
+}
+@media (max-width: 900px) { .grid2.iv-page { grid-template-columns: minmax(0, 1fr); } }

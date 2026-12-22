@@ -498,7 +498,7 @@ async function viewOrderDetail(id, q = {}) {
     <div class="page-head"><div><a class="back" href="${back.href}">${esc(back.label)}</a><h1>${esc(o.code)}</h1></div>${badge(dispStatus(o))}</div>
     <div id="blWarn"></div>
     ${q.created ? `<div class="created-bar"><div><b>Đã tạo đơn ${esc(o.code)}</b><div class="muted">Sao chép ảnh đơn để gửi khách qua Zalo / Messenger.</div></div><button class="btn primary" id="btnImgCopyTop">Sao chép ảnh đơn</button></div>` : ''}
-    <div class="grid2 wide-left">
+    <div class="grid2 wide-left iv-page">
       <div class="col">
         <section class="card"><h3>Khách & thời gian</h3>
           <dl class="kv">

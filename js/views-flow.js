@@ -109,7 +109,7 @@ async function viewSettle(id) {
   render(`
     <div class="page-head"><div><a class="back" href="#/orders/${o.id}">${esc(o.code)}</a><h1>Nhận lại & thanh toán</h1></div>
       ${isLate ? `<span class="badge st-overdue">Trễ ${durText(lateMs)}</span>` : ''}</div>
-    <div class="grid2 wide-left">
+    <div class="grid2 wide-left iv-page">
       <div class="col">
         <section class="card"><h3>Đồ nhận lại</h3>
           ${o.items.map((it, i) => {
