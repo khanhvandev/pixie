@@ -55,11 +55,14 @@ function effStatus(o, now = Date.now()) {
   if (o.status === 'held' && (o.holdUntil || 0) <= now) return 'expired';
   return o.status;
 }
+/** Cọc giữ lịch: nhập số tiền là coi như đã nhận (không còn trạng thái chưa nhận) */
+function bdPaid(o) { const b = o.bookingDeposit; return !!(b && (b.amount > 0 || b.received)); }
+function bdAmt(o) { const b = o.bookingDeposit; return b && b.amount > 0 ? b.amount : 0; }
 /** Trạng thái để hiển thị giống sheet: đơn đã đặt tách thành "Đã cọc giữ lịch" / "Đặt lịch không cọc" */
 function dispStatus(o, now = Date.now()) {
   const st = effStatus(o, now);
   if (st !== 'confirmed') return st;
-  return o.bookingDeposit && o.bookingDeposit.received ? 'booked' : 'nodep';
+  return bdPaid(o) ? 'booked' : 'nodep';
 }
 function badge(st) {
   const m = STATUS[st] || { label: st, cls: '' };
@@ -332,8 +335,8 @@ function fillMsg(tpl, o) { return String(tpl || '').replace(/\{khach\}/gi, o.cus
 /** Số tiền khách cần chuyển: hoá đơn cọc = cọc giữ lịch chưa nhận + cọc lấy máy (chuyển khoản) chưa nhận; hoá đơn cuối = còn phải trả */
 function invoiceDue(o, kind) {
   if (kind === 'final' && o.settlement) return o.settlement.due;
-  // Lúc nhận lịch shop chỉ thu cọc giữ lịch (nếu có). Tiền thuê + tiền cọc thu khi khách lấy/trả máy.
-  return o.bookingDeposit && o.bookingDeposit.amount && !o.bookingDeposit.received ? o.bookingDeposit.amount : 0;
+  // Hoá đơn đặt lịch luôn kèm QR cọc giữ lịch (nếu có) để gửi khách chuyển; khách chuyển xong không cần xác nhận trong app.
+  return bdAmt(o);
 }
 
 function buildInvoice(o, s, kind) {
@@ -350,11 +353,10 @@ function buildInvoice(o, s, kind) {
   }));
   const rows = [];   // [nhãn, giá trị, đậm?]
   rows.push(['Tiền thuê', money(o.rentTotal), true]);
-  const bd = o.bookingDeposit && o.bookingDeposit.received ? o.bookingDeposit.amount || 0 : 0;
+  const bd = bdAmt(o);
   const docs = (o.documents || []).map(d => d.type).join(', ');
   let dueLabel = '', due = invoiceDue(o, isFinal ? 'final' : 'deposit'), payRent = false;
   if (!isFinal) {
-    if (bd) rows.push(['Đã cọc giữ lịch', '−' + money(bd)]);
     if (o.deposit && o.deposit.amount) rows.push(['Tiền cọc' + (o.deposit.method === 'transfer' ? '' : ' (tiền mặt)'), money(o.deposit.amount) + (o.deposit.received ? ' – đã nhận' : '')]);
     if (docs) rows.push(['Giữ giấy tờ', docs]);
     if (o.otherCollateral) rows.push(['Cọc đồ', o.otherCollateral]);

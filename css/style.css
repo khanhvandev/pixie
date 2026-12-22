@@ -1066,3 +1066,52 @@ input[type=time], input[type=date], input[type=datetime-local] { min-width: 0; m
   input[type=time], input[type=date] { width: 100%; -webkit-appearance: none; appearance: none; min-height: 44px; text-align: left; }
   input[type=time]::-webkit-date-and-time-value, input[type=date]::-webkit-date-and-time-value { text-align: left; }
 }
+/* Khối: không đổ bóng (chỉ viền mảnh) */
+.card, .stat, .pl-card, .invoice, .settings-menu a, .footer-bar, .cal-tl, .cal-month, .cal-week, .cal-agenda { box-shadow: none; }
+/* iOS: ô giờ/ngày luôn nằm gọn trong khung */
+@media (max-width: 900px) {
+  label > input[type=time], label > input[type=date] { display: block; width: 100%; max-width: 100%; }
+}
+/* Nút dạng label (Khôi phục từ file) cao bằng nút thường, cùng hàng */
+label.btn { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; margin: 0; font-weight: 600; gap: 6px; }
+.row:has(> label.btn) { align-items: center; }
+/* Ô số + nút chọn đơn vị (Phút/Giờ): cao bằng nhau */
+.row.nowrap:has(> .seg) { align-items: stretch; }
+.row.nowrap:has(> .seg) > input { height: auto; min-height: 44px; margin: 0; }
+.row.nowrap > .seg { align-self: stretch; align-items: stretch; flex-shrink: 0; }
+.row.nowrap > .seg > a { display: flex; align-items: center; justify-content: center; }
+.dep-qr { margin-bottom: 16px; }
+.dep-qr .iv-due { margin-top: 12px; }
+.dep-qr .iv-code { margin: 8px auto; display: block; }
+.dep-qr .invoice { padding-bottom: 44px; }
+/* Hoá đơn / thẻ QR: khổ gọn như tờ hoá đơn, chừa chỗ cho dải lá trên & dưới */
+.invoice { max-width: 380px; margin-left: auto; margin-right: auto; padding-top: 38px !important; padding-bottom: 40px !important; }
+.invoice.iv-mini { padding-left: 20px; padding-right: 20px; }
+.dep-qr { max-width: 380px; margin-left: auto; margin-right: auto; }
+.dep-qr .iv-actions { margin-top: 0; }
+.invoice, .dep-qr { width: 100%; box-sizing: border-box; }
+.row.iv-actions { max-width: 380px; width: 100%; margin-left: auto; margin-right: auto; }
+.row.iv-actions { flex-wrap: nowrap; }
+/* ===== Màn Giao đồ: 1 thẻ chính (cần nhận → ảnh → nút) + thẻ QR bên cạnh ===== */
+.ho { display: grid; grid-template-columns: minmax(0, 640px); gap: 20px; align-items: start; }
+.ho.has-qr { grid-template-columns: minmax(0, 1fr) 360px; max-width: 1040px; }
+.ho-main { margin: 0; display: flex; flex-direction: column; gap: 18px; }
+.ho-main h3 { margin: 0 0 10px; }
+.ho-need { background: #fbf2dc; border: 1px solid #eedcaa; border-radius: 12px; padding: 14px 16px; }
+.ho-need h3 { font-size: 14px; }
+.ho-need-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px dashed #e6d39f; }
+.ho-need-row:first-of-type { border-top: none; padding-top: 0; }
+.ho-need-row span { color: var(--muted); }
+.ho-need-row b { text-align: right; }
+.ho-sec .mt { margin-top: 14px; }
+.ho-foot { display: flex; justify-content: flex-end; gap: 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+.ho-qr { position: sticky; top: 16px; }
+.ho-qr .dep-qr { max-width: none; margin: 0; }
+.ho-qr .invoice { max-width: none; margin: 0 0 10px; }
+.ho-qr .row.iv-actions { max-width: none; }
+@media (max-width: 900px) {
+  .ho, .ho.has-qr { grid-template-columns: minmax(0, 1fr); }
+  .ho.has-qr .ho-qr { order: -1; position: static; }
+}
+/* Cọc giữ lịch không còn ô "Đã nhận": ô tiền kéo hết hàng */
+.dep-row #bdAmount { grid-column: 2 / 4; }

@@ -15,47 +15,56 @@ async function viewHandover(id) {
     return;
   }
   const needDep = o.deposit.amount && !o.deposit.received;
+  const s = await getSettings();
+  const bank = bankByBin(s.bankBin);
+  // Cọc chưa nhận: hiện mã VietQR để khách chuyển khoản ngay lúc lấy máy
+  const depNote = transferNote(o, 'deposit');
+  const depQr = needDep && bank && s.bankAccount ? `<section class="dep-qr" id="depQrCard">
+      <div class="invoice iv-mini">
+        <div class="iv-shop"><span class="iv-logo"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7"/></svg></span>${esc(s.shopName)}</div>
+        <div class="iv-code">${esc(o.code)}</div>
+        <div class="iv-title">Chuyển tiền cọc lấy máy</div>
+        <div class="iv-due"><span>Tiền cọc</span><b>${money(o.deposit.amount)}</b></div>
+        <div class="iv-qr">
+          <div class="iv-qr-brand"><b>Viet</b>QR</div>
+          <div class="iv-qr-box">${qrSvg(vietqrPayload({ bin: bank.bin, account: s.bankAccount, amount: o.deposit.amount, content: depNote }))}</div>
+          <div class="muted">Nội dung: <b>${esc(depNote)}</b></div>
+          <div class="iv-bank-info">${s.bankOwner ? `<div><b>${esc(s.bankOwner.toUpperCase())}</b></div>` : ''}<div><b>${esc(s.bankAccount)}</b> · ${esc(bank.short)}</div></div>
+        </div>
+      </div>
+      <div class="row iv-actions"><button class="btn primary grow" id="btnDepQrCopy">Sao chép ảnh QR</button><button class="btn" id="btnDepQrSave">Lưu ảnh</button></div>
+    </section>` : (needDep ? `<div class="hint">Muốn có mã QR cho khách chuyển cọc, hãy nhập tài khoản ngân hàng ở <a href="#/settings/payment">Cài đặt → Thanh toán</a>.</div>` : '');
   const docs = (o.documents || []).map(d => d.type + (d.note ? ` (${d.note})` : ''));
   const accs = [];
   o.items.forEach((it, i) => (it.accessories || []).forEach((ac, j) => { if (ac.checked) accs.push({ i, j, name: ac.name, qty: ac.qty, compensation: ac.compensation || 0 }); }));
 
   render(`
     <div class="page-head"><div><a class="back" href="#/orders/${o.id}">${esc(o.code)}</a><h1>Giao đồ</h1></div></div>
-    <div class="grid2">
-      <div class="col">
-        ${needDep || docs.length ? `<div class="card warn"><b>Nhận từ khách trước khi giao</b>
-          ${needDep ? `<div>Tiền cọc ${money(o.deposit.amount)} (${o.deposit.method === 'transfer' ? 'chuyển khoản' : 'tiền mặt'})</div>` : ''}
-          ${docs.map(d => `<div>${esc(d)}</div>`).join('')}
-          ${o.otherCollateral ? `<div>${esc(o.otherCollateral)}</div>` : ''}</div>` : ''}
-        <section class="card"><h3>Kiểm tra máy khi giao</h3>
-          ${o.items.map((it, i) => `<div class="item">
-            <div class="row between"><b>${esc(it.unitLabel || it.name)}</b><span>×${it.qty}</span></div>
-            <label class="check"><input type="checkbox" data-dmg="${i}"> Có vết xước / hỏng sẵn</label>
-            <input class="dmg-note hidden" data-note="${i}" placeholder="VD: xước nhẹ góc trái, LCD có dán cường lực">
-          </div>`).join('')}
-          ${accs.length ? `<div class="acc"><div class="muted">Phụ kiện giao kèm</div>${accs.map((a, k) => `
-            <div class="row between acc-row"><span>${esc(a.name)}</span><input class="mini" data-accqty="${k}" value="${a.qty}" inputmode="numeric"></div>`).join('')}</div>` : ''}
-        </section>
-        <section class="card"><h3>Xác nhận đã nhận</h3>
-          ${o.deposit.amount ? `<label class="check"><input type="checkbox" id="depOk" ${o.deposit.received ? 'checked disabled' : ''}> Đã nhận tiền cọc ${money(o.deposit.amount)}</label>` : ''}
-          ${docs.length ? `<label class="check"><input type="checkbox" id="docOk"> Đã nhận giấy tờ: ${esc(docs.join(', '))}</label>` : ''}
-          ${!o.deposit.amount && !docs.length ? '<div class="muted">Đơn này không có cọc hay giấy tờ.</div>' : ''}
-        </section>
-      </div>
-      <div class="col">
-        <section class="card"><h3>Ảnh tình trạng lúc giao</h3><div id="photos"></div>
-          <label class="mt">Ghi chú<textarea id="hNote" rows="2"></textarea></label></section>
-        <div class="row end"><a class="btn" href="#/orders/${o.id}">Huỷ</a><button class="btn primary" id="btnGo">Xác nhận giao</button></div>
-      </div>
+    <div class="ho ${depQr ? 'has-qr' : ''}">
+      <section class="card ho-main">
+        ${needDep || docs.length || o.otherCollateral ? `<div class="ho-need">
+          <h3>Nhận từ khách trước khi giao</h3>
+          ${needDep ? `<div class="ho-need-row"><span>Tiền cọc · ${o.deposit.method === 'transfer' ? 'chuyển khoản' : 'tiền mặt'}</span><b>${money(o.deposit.amount)}</b></div>` : ''}
+          ${docs.map(d => `<div class="ho-need-row"><span>Giấy tờ</span><b>${esc(d)}</b></div>`).join('')}
+          ${o.otherCollateral ? `<div class="ho-need-row"><span>Khác</span><b>${esc(o.otherCollateral)}</b></div>` : ''}
+        </div>` : ''}
+        <div class="ho-sec"><h3>Ảnh tình trạng lúc giao</h3><div id="photos"></div>
+          <label class="mt">Ghi chú<textarea id="hNote" rows="2" placeholder="VD: xước nhẹ góc trái, đủ pin + thẻ nhớ"></textarea></label></div>
+        <div class="ho-foot"><a class="btn" href="#/orders/${o.id}">Huỷ</a><button class="btn primary" id="btnGo">Xác nhận giao</button></div>
+      </section>
+      ${depQr ? `<aside class="ho-qr">${depQr}</aside>` : ''}
     </div>`);
 
+  if ($('#btnDepQrCopy')) {
+    $('#btnDepQrCopy').onclick = () => copyInvoiceImage($('#depQrCard .invoice'), `${o.code}-coc`, 'mã QR cọc');
+    $('#btnDepQrSave').onclick = () => saveInvoiceImage($('#depQrCard .invoice'), `${o.code}-coc`);
+  }
   const photos = photoPicker($('#photos'));
-  $$('[data-dmg]').forEach(cb => cb.onchange = () => $(`[data-note="${cb.dataset.dmg}"]`).classList.toggle('hidden', !cb.checked));
 
   $('#btnGo').onclick = async () => {
     const depOk = $('#depOk') ? $('#depOk').checked : true;
     const docOk = $('#docOk') ? $('#docOk').checked : true;
-    if ((!depOk || !docOk) && !(await confirmBox('Chưa đánh dấu đã nhận đủ cọc / giấy tờ. Vẫn giao đồ?', { okText: 'Vẫn giao' }))) return;
+    // Bấm "Xác nhận giao" = đã nhận đủ cọc và giấy tờ ghi trong khung "Nhận từ khách trước khi giao"
 
     const now = Date.now();
     // Kiểm tra máy có thực sự trống từ bây giờ (trường hợp giao sớm)
@@ -63,10 +72,11 @@ async function viewHandover(id) {
     const bad = o.items.find(it => a[it.productId].free < it.qty);
     if (bad) return toast(`${bad.name}: máy chưa sẵn sàng (đang có đơn khác/bảo trì).`, 'err');
 
-    const accList = accs.map((ac, k) => ({ name: ac.name, qty: Math.max(0, parseInt($(`[data-accqty="${k}"]`).value, 10) || 0), compensation: ac.compensation }));
+    // Phụ kiện giao đúng như trong đơn; tình trạng máy ghi ở ảnh + ghi chú
+    const accList = accs.map(ac => ({ name: ac.name, qty: ac.qty, compensation: ac.compensation }));
     o.handover = {
       at: now,
-      items: o.items.map((_, i) => ({ damaged: $(`[data-dmg="${i}"]`).checked, note: $(`[data-note="${i}"]`).value.trim() })),
+      items: o.items.map(() => ({ damaged: false, note: '' })),
       accessories: accList,
       docsReceived: docOk,
       note: $('#hNote').value.trim(),
@@ -93,7 +103,7 @@ async function viewSettle(id) {
   const lateMs = now - o.endAt;
   const isLate = lateMs > (Number(s.lateGraceMin) || 0) * MIN;
   const depositUsed = o.deposit.received ? (o.deposit.amount || 0) : 0;
-  const bookingUsed = o.bookingDeposit && o.bookingDeposit.received ? (o.bookingDeposit.amount || 0) : 0;
+  const bookingUsed = bdAmt(o);
   const charges = [];
 
   render(`

@@ -39,7 +39,7 @@ async function viewHome() {
   const depositHeld = orders.reduce((a, o) => {
     if (['completed', 'cancelled', 'draft'].includes(o.status)) return a;
     const dep = o.deposit && o.deposit.received ? o.deposit.amount || 0 : 0;
-    const bd = o.bookingDeposit && o.bookingDeposit.received ? o.bookingDeposit.amount || 0 : 0;
+    const bd = bdAmt(o);
     return a + dep + bd;
   }, 0);
 

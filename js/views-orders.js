@@ -147,16 +147,15 @@ async function viewOrderForm(id, q = {}) {
       <div class="col">
         <section class="card">
           <div id="items"></div>
-          <div class="row between mt">
-            <button type="button" class="btn sm" id="addItem">+ Thêm máy</button>
+          <div class="row between mt" id="itemsBar">
+            <button type="button" class="btn sm" id="addItem">Chọn máy</button>
             <a href="javascript:void 0" class="small-link" id="toggleOverride">${o.rentOverride ? '' : 'Sửa giá'}</a>
           </div>
           <label class="fl mt ${o.rentOverride ? '' : 'hidden'}" id="overrideRow"><span>Giá riêng</span><input id="rentOverride" data-money inputmode="numeric" value="${fmtMoneyInput(o.rentOverride)}" placeholder="Tự tính"></label>
         </section>
         <section class="card of-dep">
           <div class="dep-row"><span class="dep-l">Cọc giữ lịch</span>
-            <input id="bdAmount" data-money inputmode="numeric" value="${fmtMoneyInput(o.bookingDeposit.amount)}" placeholder="0">
-            <label class="check"><input type="checkbox" id="bdReceived" ${o.bookingDeposit.received ? 'checked' : ''}> Đã nhận</label></div>
+            <input id="bdAmount" data-money inputmode="numeric" value="${fmtMoneyInput(o.bookingDeposit.amount)}" placeholder="0"></div>
           <div class="dep-row"><span class="dep-l">Cọc lấy máy</span>
             <input id="depAmount" data-money inputmode="numeric" value="${fmtMoneyInput(o.deposit.amount)}" placeholder="0">
             <label class="check"><input type="checkbox" id="depReceived" ${o.deposit.received ? 'checked' : ''}> Đã nhận</label></div>
@@ -194,7 +193,7 @@ async function viewOrderForm(id, q = {}) {
     else o.days = Math.max(0.5, Math.round((parseFloat(String($('#days').value).replace(',', '.')) || 0) * 2) / 2);
     o.rules = $('#rules').value;
     o.note = $('#note').value;
-    o.bookingDeposit = { ...o.bookingDeposit, amount: parseMoney($('#bdAmount').value), received: $('#bdReceived').checked };
+    o.bookingDeposit = { ...o.bookingDeposit, amount: parseMoney($('#bdAmount').value), received: parseMoney($('#bdAmount').value) > 0 };
     o.deposit = { ...o.deposit, amount: parseMoney($('#depAmount').value), method: $('#depMethod').value, received: $('#depReceived').checked };
     o.otherCollateral = [...(typeof cols !== 'undefined' ? cols : []), ...$('#otherCol').value.split(',').map(x => x.trim()).filter(Boolean)].join(', ');
     o.rentOverride = parseMoney($('#rentOverride').value) || null;
@@ -202,7 +201,7 @@ async function viewOrderForm(id, q = {}) {
   const sumItems = () => o.items.reduce((a, it) => a + (it.price || 0), 0);
   const rentTotal = () => o.rentOverride || sumItems();
   const drawTotals = () => {
-    const bd = o.bookingDeposit.received ? o.bookingDeposit.amount : 0;
+    const bd = bdAmt(o);
     $('#totals').innerHTML = `<span class="muted">${daysText(o.days)}</span> <b class="tot">${money(rentTotal())}</b>${bd ? ` <span class="muted">· đã cọc ${moneyShort(bd)}</span>` : ''}`;
     $('#rentOverride').placeholder = money(sumItems());
   };
@@ -272,6 +271,10 @@ async function viewOrderForm(id, q = {}) {
       </div>
       ${conflict ? `<div class="err-text">${esc(it.unitLabel)} đã có đơn ${esc(conflict.code)}. Chọn máy khác.</div>` : ''}`;
     }).join('') : '';
+    // Chưa có máy: nút "Chọn máy", ẩn "Sửa giá"; đã có máy: "+ Thêm máy"
+    $('#addItem').textContent = o.items.length ? '+ Thêm máy' : 'Chọn máy';
+    $('#itemsBar').classList.toggle('mt', o.items.length > 0);
+    $('#toggleOverride').classList.toggle('hidden', !o.items.length);
     drawTotals();
   };
 
@@ -369,7 +372,8 @@ async function viewOrderForm(id, q = {}) {
     checkBl();
   });
   ['#depAmount', '#rentOverride', '#bdAmount'].forEach(sel => $(sel).addEventListener('input', () => { readBasics(); drawTotals(); }));
-  ['#bdReceived', '#depReceived'].forEach(sel => $(sel).addEventListener('change', () => { readBasics(); drawTotals(); }));
+  $('#depReceived').addEventListener('change', () => { readBasics(); drawTotals(); });
+  $('#bdAmount').addEventListener('input', () => { readBasics(); drawTotals(); });
 
   /* ---- lưu ---- */
   const previewConfirm = () => new Promise(resolve => {
@@ -405,7 +409,7 @@ async function viewOrderForm(id, q = {}) {
     o.holdUntil = null;
     o.rentTotal = rentTotal();
     o.rentDate = null; o.rentDate = rentDay(o);
-    if (o.bookingDeposit.received && !o.bookingDeposit.at) o.bookingDeposit.at = Date.now();
+    if (bdPaid(o) && !o.bookingDeposit.at) o.bookingDeposit.at = Date.now();
     o.updatedAt = Date.now();
     if (!o.id) {
       o.code = await nextOrderCode();
@@ -435,7 +439,7 @@ async function viewOrderForm(id, q = {}) {
       // tính lại thanh toán theo tiền thuê mới
       if (o.settlement) {
         const st = o.settlement;
-        st.bookingUsed = o.bookingDeposit && o.bookingDeposit.received ? (o.bookingDeposit.amount || 0) : 0;
+        st.bookingUsed = bdAmt(o);
         st.due = o.rentTotal + (st.chargesTotal || 0) - st.bookingUsed - (st.depositUsed || 0);
         st.revenue = o.rentTotal + (st.chargesTotal || 0) + (st.tip || 0);
       }
@@ -478,7 +482,6 @@ async function viewOrderDetail(id, q = {}) {
   if (['draft', 'held', 'expired', 'confirmed'].includes(st)) actions.push(`<button class="btn danger-outline" id="btnCancel">Huỷ đơn</button>`);
   if (st === 'cancelled') actions.push(`<button class="btn danger-outline" id="btnDelete">Xoá đơn</button>`);
   // Chỉ hiện khi đơn có hẹn cọc giữ lịch mà chưa nhận
-  if (['draft', 'held', 'expired', 'confirmed'].includes(st) && o.bookingDeposit && o.bookingDeposit.amount && !o.bookingDeposit.received) actions.unshift(`<button class="btn" id="btnBd">Nhận cọc giữ lịch</button>`);
   if (st === 'cancelled') actions.unshift(`<button class="btn" id="btnKeep">Sửa tiền giữ lại</button>`);
 
   // Thứ tự: Huỷ/Xoá → nút phụ → nút chính (bên phải)
@@ -516,7 +519,7 @@ async function viewOrderDetail(id, q = {}) {
         </section>
         <section class="card"><h3>Cọc & note</h3>
           <dl class="kv">
-            ${o.bookingDeposit && (o.bookingDeposit.amount || o.bookingDeposit.received) ? `<dt>Cọc giữ lịch</dt><dd>${o.bookingDeposit.amount ? `${money(o.bookingDeposit.amount)} · ${o.bookingDeposit.received ? '<span class="ok-text">đã nhận</span>' : '<span class="err-text">chưa nhận</span>'}` : '<span class="ok-text">đã cọc</span>'}</dd>` : ''}
+            ${o.bookingDeposit && (o.bookingDeposit.amount || o.bookingDeposit.received) ? `<dt>Cọc giữ lịch</dt><dd>${o.bookingDeposit.amount ? money(o.bookingDeposit.amount) : 'đã cọc'}</dd>` : ''}
             <dt>Cọc lấy máy</dt><dd>${o.deposit.amount ? `${money(o.deposit.amount)} · ${o.deposit.method === 'transfer' ? 'chuyển khoản' : 'tiền mặt'} · ${o.deposit.received ? '<span class="ok-text">đã nhận</span>' : '<span class="err-text">chưa nhận</span>'}` : 'Không cọc tiền'}</dd>
             <dt>Giấy tờ</dt><dd>${docs || '—'}</dd>
             ${o.otherCollateral ? `<dt>Đảm bảo khác</dt><dd>${esc(o.otherCollateral)}</dd>` : ''}
@@ -577,7 +580,7 @@ async function viewOrderDetail(id, q = {}) {
     $('#okKeep', m.el).onclick = () => { val = parseMoney($('#keep', m.el).value); m.close(); };
   });
   if (c) c.onclick = async () => {
-    const keep = await askKeep(`Huỷ đơn ${o.code}? Máy sẽ được nhả cho đơn khác.`, o.bookingDeposit && o.bookingDeposit.received ? o.bookingDeposit.amount : 0);
+    const keep = await askKeep(`Huỷ đơn ${o.code}? Máy sẽ được nhả cho đơn khác.`, bdAmt(o));
     if (keep !== null) upd({ status: 'cancelled', cancelledAt: Date.now(), cancelKeep: keep }, 'Đã huỷ đơn');
   };
   const kp = $('#btnKeep');
