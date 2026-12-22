@@ -1115,3 +1115,4 @@ label.btn { display: inline-flex; flex-direction: row; align-items: center; just
 }
 /* Cọc giữ lịch không còn ô "Đã nhận": ô tiền kéo hết hàng */
 .dep-row #bdAmount { grid-column: 2 / 4; }
+.shot-preview { display: block; width: 100%; max-width: 360px; max-height: 62vh; object-fit: contain; margin: 12px auto; border: 1px solid var(--line); border-radius: 12px; -webkit-touch-callout: default; user-select: auto; }

@@ -68,7 +68,7 @@ function normPhone(p) {
 function plain(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').toLowerCase(); }
 
 /* ---------- Render / thông báo / hộp thoại ---------- */
-function render(html) { $('#main').innerHTML = html; window.scrollTo(0, 0); }
+function render(html) { $('#main').innerHTML = html; window.scrollTo(0, 0); if (html.includes('invoice') || html.includes('pl-card')) warmInvoiceShots(); }
 
 function toast(msg, type = 'ok') {
   let box = $('#toasts');
@@ -245,41 +245,66 @@ function downloadBlob(blob, filename) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
+/* Ảnh chụp sẵn: iPhone chỉ cho sao chép / chia sẻ ngay trong lúc bấm, nên chụp trước khi hoá đơn hiện ra */
+const _shotCache = new WeakMap();
+function cachedBlob(el) {
+  const c = _shotCache.get(el);
+  if (c && c.html === el.innerHTML) return c.p;
+  const p = captureBlob(el);
+  _shotCache.set(el, { html: el.innerHTML, p });
+  p.catch(() => _shotCache.delete(el));
+  return p;
+}
+let _warmT;
+function warmInvoiceShots() {
+  clearTimeout(_warmT);
+  _warmT = setTimeout(() => document.querySelectorAll('#main .invoice, #main .pl-card').forEach(el => { if (el.offsetParent) cachedBlob(el).catch(() => {}); }), 700);
+}
+const isPhone = () => /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/** Không sao chép/chia sẻ tự động được: hiện ảnh để nhấn giữ → Sao chép / Lưu vào Ảnh, kèm nút Chia sẻ */
+function showImageSheet(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const file = new File([blob], name + '.png', { type: 'image/png' });
+  const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+  const m = modal(`<h3>Ảnh để gửi khách</h3>
+    <div class="muted">Nhấn giữ vào ảnh → <b>Sao chép</b> hoặc <b>Lưu vào Ảnh</b>.</div>
+    <img class="shot-preview" src="${url}" alt="${esc(name)}">
+    <div class="row end">${canShare ? '<button class="btn primary" id="shShare">Chia sẻ…</button>' : '<button class="btn primary" id="shDown">Tải ảnh</button>'}<button class="btn" data-close>Đóng</button></div>`,
+    { onClose: () => setTimeout(() => URL.revokeObjectURL(url), 1000) });
+  const sh = $('#shShare', m.el), dn = $('#shDown', m.el);
+  if (sh) sh.onclick = () => navigator.share({ files: [file], title: name }).catch(e => { if (e && e.name !== 'AbortError') toast(e.message, 'err'); });
+  if (dn) dn.onclick = () => downloadBlob(blob, file.name);
+}
+
 async function saveInvoiceImage(el, name, mode = 'auto') {
   if (!el) return;
-  try {
-    const blob = await captureBlob(el);
-    const file = new File([blob], name + '.png', { type: 'image/png' });
-    const canShare = navigator.canShare && navigator.canShare({ files: [file] });
-    if (mode === 'share' && !canShare) toast('Máy này không gửi ảnh trực tiếp được, đã tải ảnh về.');
-    if (canShare && (mode === 'share' || (mode === 'auto' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)))) {
-      try { await navigator.share({ files: [file], title: name }); }
-      catch (e) { if (e && e.name === 'AbortError') return; downloadBlob(blob, file.name); toast('Đã lưu ảnh'); }
-    } else {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = file.name;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      if (mode !== 'share') toast('Đã lưu ảnh');
-    }
-  } catch (err) {
-    if (err && err.name === 'AbortError') return;
-    toast(err.message || 'Không lưu được ảnh', 'err');
-  }
+  let blob;
+  try { blob = await cachedBlob(el); }
+  catch (err) { console.warn(err); return toast(`Không tạo được ảnh: ${err.message || err.name}`, 'err'); }
+  const file = new File([blob], name + '.png', { type: 'image/png' });
+  const canShare = navigator.canShare && navigator.canShare({ files: [file] });
+  if (mode === 'download' || !isPhone()) { downloadBlob(blob, file.name); return toast('Đã lưu ảnh'); }
+  if (!canShare) return showImageSheet(blob, name);
+  try { await navigator.share({ files: [file], title: name }); }
+  catch (e) { if (e && e.name === 'AbortError') return; showImageSheet(blob, name); }
 }
 
 /** Sao chép ảnh hoá đơn vào bộ nhớ tạm để dán vào Zalo / Messenger.
- *  clipboard.write phải gọi ngay trong lúc bấm (Safari), nên truyền Promise ảnh vào ClipboardItem. */
+ *  clipboard.write phải gọi ngay trong lúc bấm (Safari), nên truyền Promise ảnh (đã chụp sẵn) vào ClipboardItem. */
 function copyInvoiceImage(el, name, what = 'ảnh đơn') {
   if (!el) return;
-  const blobP = captureBlob(el);
-  if (!(navigator.clipboard && window.ClipboardItem)) {
-    toast('Máy này chưa sao chép ảnh được, đã chuyển sang lưu ảnh.');
-    return saveInvoiceImage(el, name);
-  }
-  navigator.clipboard.write([new ClipboardItem({ 'image/png': blobP })])
-    .then(() => toast(`Đã sao chép ${what}, dán vào Zalo / Messenger.`, 'ok'))
-    .catch(err => { console.warn(err); toast('Không sao chép được ảnh, đã chuyển sang lưu ảnh.'); saveInvoiceImage(el, name); });
+  const blobP = cachedBlob(el);
+  const fallback = err => {
+    console.warn(err);
+    blobP.then(b => showImageSheet(b, name), e => toast(`Không tạo được ảnh: ${e.message || e.name}`, 'err'));
+  };
+  if (!(navigator.clipboard && window.ClipboardItem)) return fallback(new Error('no clipboard'));
+  try {
+    navigator.clipboard.write([new ClipboardItem({ 'image/png': blobP })])
+      .then(() => toast(`Đã sao chép ${what}, dán vào Zalo / Messenger.`, 'ok'))
+      .catch(fallback);
+  } catch (err) { fallback(err); }
 }
 
 /** Nút quay lại của trang chi tiết: về trang đã mở nó (Lịch, Tổng quan, Khách…), giữ qua các trang con của chính nó */

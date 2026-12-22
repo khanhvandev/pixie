@@ -559,6 +559,7 @@ async function viewOrderDetail(id, q = {}) {
     invKind = a.dataset.inv;
     $$('[data-inv]').forEach(x => x.classList.toggle('on', x === a));
     $('#inv').innerHTML = buildInvoice(o, s, invKind).html;
+    warmInvoiceShots();
   });
   $('#btnCopy').onclick = () => copyText(buildInvoice(o, s, invKind).text);
   const ivName = () => `${o.code}-${invKind === 'final' ? 'thanh-toan' : 'coc'}`;

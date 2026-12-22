@@ -187,6 +187,7 @@ async function viewSettle(id) {
       <div class="row between total-line"><span>${st.due >= 0 ? 'Khách còn phải trả' : 'Shop hoàn lại khách'}</span><b>${money(Math.abs(st.due))}</b></div>`;
     $('#ckMoneyText').textContent = st.due >= 0 ? `Đã thu ${money(st.due)}` : `Đã hoàn lại khách ${money(-st.due)}`;
     $('#inv').innerHTML = buildInvoice({ ...o, settlement: st }, s, 'final').html;
+    warmInvoiceShots();
   };
 
   const drawCharges = () => {
