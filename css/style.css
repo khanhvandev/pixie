@@ -1052,37 +1052,17 @@ input:focus, select:focus, textarea:focus, .fl:focus-within { border-color: var(
 @media (max-width: 900px) { .mw { grid-template-rows: 26px repeat(var(--lanes), 20px) minmax(16px, 1fr); } }
 .cal-month .mw:last-child { border-bottom: none; }
 
-/* ===== Khối nổi nhẹ: nền kem dịu mắt, khối bo tròn có viền mảnh + mép sáng + bóng mềm ===== */
-:root {
-  --bg: #f5f3ea; --card: #fffefa; --radius: 16px;
-  --float: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(60, 64, 40, .06), 0 6px 16px -8px rgba(60, 64, 40, .14);
-  --float-hover: inset 0 1px 0 rgba(255, 255, 255, .9), 0 2px 4px rgba(60, 64, 40, .07), 0 12px 24px -10px rgba(60, 64, 40, .2);
-}
-body { background: var(--bg); }
-.card, .stat, .pl-card, .invoice, .settings-menu a, .footer-bar,
-.cal-tl, .cal-month, .cal-week, .cal-agenda {
-  background-color: var(--card);
-  border: 1px solid rgba(214, 208, 186, .7) !important;
-  box-shadow: var(--float) !important;
-}
-.settings-menu a { transition: box-shadow .18s, transform .18s; }
-.settings-menu a:hover { box-shadow: var(--float-hover) !important; transform: translateY(-1px); text-decoration: none; }
-.btn.primary { box-shadow: 0 4px 10px -4px rgba(67, 89, 42, .45); }
-/* khối con lồng trong khối giữ viền mảnh, không bóng */
-.card .card { box-shadow: none !important; }
-
 /* Điện thoại: hàng nút ca/ngày dùng hết bề ngang, ô "Tính" xuống dưới */
 @media (max-width: 900px) {
   .of-days { flex-direction: column; align-items: stretch; gap: 10px; }
   .of-days .chips { width: 100%; }
   .of-days .fl.sm { align-self: flex-end; }
 }
-/* Nền trắng, khối viền đậm và dày hơn */
-:root { --bg: #ffffff; --card: #ffffff; }
-body { background: #ffffff; }
-.card, .stat, .pl-card, .invoice, .settings-menu a, .footer-bar,
-.cal-tl, .cal-month, .cal-week, .cal-agenda {
-  border: 1.5px solid #cfc9b1 !important;
-  box-shadow: 0 2px 0 rgba(150, 142, 110, .18), 0 8px 18px -10px rgba(60, 64, 40, .18) !important;
+
+/* Ô giờ (time/date) không tràn khung trên điện thoại (iOS có bề rộng tối thiểu riêng) */
+.row2 > * { min-width: 0; }
+input[type=time], input[type=date], input[type=datetime-local] { min-width: 0; max-width: 100%; box-sizing: border-box; }
+@media (max-width: 900px) {
+  input[type=time], input[type=date] { width: 100%; -webkit-appearance: none; appearance: none; min-height: 44px; text-align: left; }
+  input[type=time]::-webkit-date-and-time-value, input[type=date]::-webkit-date-and-time-value { text-align: left; }
 }
-.card .card { border-width: 1px !important; box-shadow: none !important; }
