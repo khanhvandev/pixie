@@ -157,38 +157,72 @@ function emptyPage(msg, back = '#/') {
 /* ---------- Lưu ảnh hoá đơn (gửi khách qua Zalo/Messenger) ---------- */
 let _h2c;
 // html2canvas vẽ bóng đổ thành lớp xám phủ cả ảnh: tắt bóng trong bản chụp
-// Safari (iPhone) báo "The operation is insecure" khi ảnh nền SVG (dải lá) được vẽ lặp vào canvas:
-// trước khi chụp, đổi các hoạ tiết SVG sang PNG; không đổi được thì bỏ hoạ tiết trong ảnh chụp.
-let _decoCss = null;
-async function prepDecoCss(el) {
-  if (_decoCss !== null) return _decoCss;
-  const off = '.invoice::before, .invoice::after { display: none !important; }';
-  try {
-    const iv = el.closest('.invoice') || el.querySelector('.invoice');
-    if (!iv) return (_decoCss = '');
-    const svgUrls = pseudo => [...getComputedStyle(iv, pseudo).backgroundImage.matchAll(/url\("?(data:image\/svg\+xml[^"]*)"?\)/g)].map(m => m[1]);
-    const toPng = async (src, w, h) => {
-      const img = new Image(); img.src = src; await img.decode();
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
-      c.getContext('2d').drawImage(img, 0, 0, w, h);
-      return c.toDataURL('image/png');
-    };
-    const band = svgUrls('::before'), leaf = svgUrls('::after');
-    if (!band.length || !leaf.length) return (_decoCss = off);
-    const b = await toPng(band[0], 120, 56), l = await toPng(leaf[0], 400, 400);
-    _decoCss = `.invoice::before { background-image: url("${b}"), url("${b}") !important; } .invoice::after { background-image: url("${l}") !important; }`;
-  } catch (e) { console.warn('deco', e); _decoCss = off; }
-  return _decoCss;
+// Safari (iPhone) báo "The operation is insecure" khi canvas vẽ ảnh SVG (dải lá, logo, mã QR).
+// Trước khi chụp: vẽ lại mọi SVG bằng canvas (Path2D) thành PNG, nên html2canvas không phải vẽ SVG nào.
+function pathPng(w, h, scale, draw) {
+  const c = document.createElement('canvas'); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+  const g = c.getContext('2d'); g.scale(scale, scale); draw(g);
+  return c.toDataURL('image/png');
 }
+let _decoPng = null;
+function decoPng() {
+  if (_decoPng) return _decoPng;
+  const band = pathPng(30, 14, 4, g => {
+    g.lineCap = 'round'; g.lineWidth = .9; g.strokeStyle = '#fffdf6';
+    g.globalAlpha = .55; g.fillStyle = '#6f8f3f'; g.fill(new Path2D('M3 12C3 6.5 7 2.5 13 2.5c0 5.5-4 9.5-10 9.5z'));
+    g.globalAlpha = 1; g.stroke(new Path2D('M3 12l6-5'));
+    g.globalAlpha = .6; g.fillStyle = '#a6c46a'; g.fill(new Path2D('M27 2.5c0 5.5-4 9.5-10 9.5 0-5.5 4-9.5 10-9.5z'));
+    g.globalAlpha = 1; g.stroke(new Path2D('M27 2.5l-6 5'));
+  });
+  const leaf = pathPng(100, 100, 4, g => {
+    g.fillStyle = '#6f8f3f'; g.fill(new Path2D('M10 90C10 45 40 12 92 10c-2 50-34 80-82 80z'));
+    g.strokeStyle = '#fffdf6'; g.lineWidth = 3; g.lineCap = 'round'; g.stroke(new Path2D('M10 90L62 40M34 66l-2-18M48 52l14 2M24 78l-12-4'));
+  });
+  return (_decoPng = `.invoice::before { background-image: url("${band}"), url("${band}") !important; } .invoice::after { background-image: url("${leaf}") !important; }`);
+}
+/** Vẽ một <svg> (chỉ path/rect) ra PNG bằng canvas, theo màu tính từ CSS */
+function svgToPng(svg, win) {
+  const r = svg.getBoundingClientRect();
+  const vb = (svg.getAttribute('viewBox') || `0 0 ${r.width} ${r.height}`).split(/[\s,]+/).map(Number);
+  if (!r.width || !r.height || vb.length < 4) return null;
+  return pathPng(r.width, r.height, 3, g => {
+    g.scale(r.width / vb[2], r.height / vb[3]); g.translate(-vb[0], -vb[1]);
+    svg.querySelectorAll('path, rect').forEach(el => {
+      const cs = win.getComputedStyle(el);
+      let p;
+      if (el.tagName.toLowerCase() === 'rect') {
+        p = new Path2D(); p.rect(+el.getAttribute('x') || 0, +el.getAttribute('y') || 0, parseFloat(el.getAttribute('width')) || 0, parseFloat(el.getAttribute('height')) || 0);
+      } else p = new Path2D(el.getAttribute('d') || '');
+      const fill = el.getAttribute('fill') || cs.fill, stroke = el.getAttribute('stroke') || cs.stroke;
+      if (fill && fill !== 'none') { g.fillStyle = fill; g.fill(p); }
+      if (stroke && stroke !== 'none') {
+        g.strokeStyle = stroke; g.lineWidth = parseFloat(cs.strokeWidth) || 1;
+        g.lineCap = cs.strokeLinecap || 'butt'; g.lineJoin = cs.strokeLinejoin || 'miter'; g.stroke(p);
+      }
+    });
+  });
+}
+let _decoCss = '';
 const H2C_OPTS = { backgroundColor: '#fffefa', scale: 2, onclone: doc => {
+  const win = doc.defaultView;
   doc.querySelectorAll('.invoice, .pl-card').forEach(e => { e.style.boxShadow = 'none'; });
-  if (_decoCss) { const st = doc.createElement('style'); st.textContent = _decoCss; doc.head.appendChild(st); }
+  let css = _decoCss;
+  if (css === '') { try { css = decoPng(); } catch (e) { console.warn('deco', e); css = '.invoice::before, .invoice::after { display: none !important; }'; } }
+  const st = doc.createElement('style'); st.textContent = css; doc.head.appendChild(st);
+  doc.querySelectorAll('svg').forEach(svg => {
+    try {
+      const src = svgToPng(svg, win); if (!src) return;
+      const r = svg.getBoundingClientRect();
+      const img = doc.createElement('img'); img.src = src;
+      img.style.cssText = `width:${r.width}px;height:${r.height}px;display:block`;
+      svg.replaceWith(img);
+    } catch (e) { console.warn('svg', e); svg.remove(); }
+  });
 } };
 /** Chụp el thành PNG; nếu Safari vẫn chặn (SecurityError) thì chụp lại không có hoạ tiết lá */
 async function captureBlob(el) {
   const h2c = await loadHtml2canvas();
   const shot = async () => { const c = await h2c(el, H2C_OPTS); return await new Promise((res, rej) => { try { c.toBlob(b => b ? res(b) : rej(new Error('Không tạo được ảnh')), 'image/png'); } catch (e) { rej(e); } }); };
-  await prepDecoCss(el);
   try { return await shot(); } catch (e) {
     if (!(e && e.name === 'SecurityError')) throw e;
     _decoCss = '.invoice::before, .invoice::after { display: none !important; }';
@@ -205,6 +239,12 @@ function loadHtml2canvas() {
     document.head.appendChild(sc);
   }));
 }
+function downloadBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
 async function saveInvoiceImage(el, name, mode = 'auto') {
   if (!el) return;
   try {
@@ -213,7 +253,8 @@ async function saveInvoiceImage(el, name, mode = 'auto') {
     const canShare = navigator.canShare && navigator.canShare({ files: [file] });
     if (mode === 'share' && !canShare) toast('Máy này không gửi ảnh trực tiếp được, đã tải ảnh về.');
     if (canShare && (mode === 'share' || (mode === 'auto' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)))) {
-      await navigator.share({ files: [file], title: name });
+      try { await navigator.share({ files: [file], title: name }); }
+      catch (e) { if (e && e.name === 'AbortError') return; downloadBlob(blob, file.name); toast('Đã lưu ảnh'); }
     } else {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = file.name;
