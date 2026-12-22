@@ -50,6 +50,19 @@ async function viewHome() {
     ...orders.filter(o => o.status === 'returned').map(o => ({ o, t: o.ret ? o.ret.at : o.endAt, kind: 'Chờ thanh toán', cls: 'pay' })),
   ].sort(by('t'));
 
+  /* ---- việc ngày mai ---- */
+  const dayAfter = addDays(tomorrow, 1);
+  const tasksTmr = [
+    ...orders.filter(o => o.status === 'confirmed' && o.startAt >= tomorrow && o.startAt < dayAfter).map(o => ({ o, t: o.startAt, kind: 'Giao máy', cls: 'out' })),
+    ...renting.filter(o => o.endAt >= tomorrow && o.endAt < dayAfter).map(o => ({ o, t: o.endAt, kind: 'Nhận lại', cls: 'in' })),
+  ].sort(by('t'));
+  const taskRow = ({ o, t, kind, cls }) => `
+            <a class="task" href="#/orders/${encodeURIComponent(o.id)}">
+              <span class="task-kind ${cls}">${kind}</span>
+              <div class="task-main"><b>${esc(o.customerName || 'Khách lẻ')}</b> <span class="muted">· ${esc(o.code)} · ${esc(itemsText(o))}</span></div>
+              <span class="task-time">${t >= startOfDay(now) && t < dayAfter ? fmtTime(t) : fmtDT(t)}</span>
+            </a>`;
+
   /* ---- doanh thu 6 tháng ---- */
   const months = Array.from({ length: 6 }, (_, i) => {
     const from = monthStartOf(now, i - 5), to = monthStartOf(now, i - 4);
@@ -85,12 +98,11 @@ async function viewHome() {
         </section>
         <section class="card">
           <h3>Việc hôm nay (${tasks.length})</h3>
-          ${tasks.length ? tasks.map(({ o, t, kind, cls }) => `
-            <a class="task" href="#/orders/${encodeURIComponent(o.id)}">
-              <span class="task-kind ${cls}">${kind}</span>
-              <div class="task-main"><b>${esc(o.customerName || 'Khách lẻ')}</b> <span class="muted">· ${esc(o.code)} · ${esc(itemsText(o))}</span></div>
-              <span class="task-time">${startOfDay(t) === startOfDay(now) ? fmtTime(t) : fmtDT(t)}</span>
-            </a>`).join('') : '<div class="muted">Hôm nay không có việc nào cần xử lý.</div>'}
+          ${tasks.length ? tasks.map(taskRow).join('') : '<div class="muted">Hôm nay không có việc nào cần xử lý.</div>'}
+        </section>
+        <section class="card">
+          <h3>Việc ngày mai · ${fmtDate(tomorrow).slice(0, 5)} (${tasksTmr.length})</h3>
+          ${tasksTmr.length ? tasksTmr.map(taskRow).join('') : '<div class="muted">Ngày mai chưa có lịch giao / nhận.</div>'}
         </section>
         ${needBackup ? `<div class="hint">${s.lastBackupAt ? 'Đã hơn 30 ngày chưa tải file sao lưu.' : 'Bạn chưa tải file sao lưu lần nào.'} <a href="#/settings">Sao lưu ngay</a></div>` : ''}
       </div>

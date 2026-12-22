@@ -100,7 +100,8 @@ async function viewReports(_, q) {
 
 /* ================= Blacklist ================= */
 async function viewBlacklist(_, q) {
-  const list = (await db.blacklist.toArray()).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  // mới nhất lên đầu (dòng cũ không có createdAt: giữ thứ tự thêm, đảo ngược)
+  const list = (await db.blacklist.toArray()).map((b, i) => ({ b, i })).sort((x, y) => (y.b.createdAt || 0) - (x.b.createdAt || 0) || y.i - x.i).map(x => x.b);
   render(`
     <div class="page-head"><h1>Blacklist</h1><button class="btn primary" id="addBl">+ Thêm</button></div>
     <div class="card notice">Khi tạo đơn, app tự cảnh báo nếu SĐT hoặc họ tên của khách trùng với danh sách này.</div>

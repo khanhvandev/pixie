@@ -119,7 +119,7 @@ async function viewSettle(id) {
             <input class="mini" data-ret="${k}" value="${a.given}" inputmode="numeric"></div>`).join('')}</div>` : ''}
         </section>
         <section class="card"><div class="card-title-row"><h3>Phụ phí</h3>
-          <div class="row"><button class="btn sm" id="suggest">Gợi ý</button><button class="btn sm" id="addCharge">+ Thêm</button></div></div>
+          <div class="row"><button class="btn sm" id="addCharge">+ Thêm</button></div></div>
           <div id="charges"></div></section>
         <section class="card"><h3>Ảnh & ghi chú</h3><div id="photos"></div>
           <textarea id="rNote" rows="2" class="mt" placeholder="Ghi chú lúc nhận lại" aria-label="Ghi chú"></textarea></section>
@@ -198,27 +198,6 @@ async function viewSettle(id) {
   $('#charges').addEventListener('click', e => { const b = e.target.closest('[data-crm]'); if (b) { charges.splice(+b.dataset.crm, 1); drawCharges(); } });
   $('#addCharge').onclick = () => { charges.push({ type: 'other', amount: 0, note: '' }); drawCharges(); };
 
-  $('#suggest').onclick = () => {
-    for (let i = charges.length - 1; i >= 0; i--) if (charges[i].auto) charges.splice(i, 1);
-    const st = readState();
-    if (isLate) {
-      const extra = o.items.reduce((a, it) => a + (it.pricing && it.pricing.mode === 'days'
-        ? calcPriceDays(it.pricing, billingDays(now - o.startAt)) - calcPriceDays(it.pricing, billingDays(o.endAt - o.startAt))
-        : calcPrice(it.pricing, now - o.startAt) - calcPrice(it.pricing, o.endAt - o.startAt)) * it.qty, 0);
-      if (extra > 0) charges.push({ type: 'late', amount: extra, note: `Trễ ${durText(lateMs)}`, auto: true });
-    }
-    st.items.forEach((x, i) => {
-      const it = o.items[i];
-      if (x.lost) charges.push({ type: 'lost', amount: (it.compensation || 0) * x.lost, note: `${it.name} ×${x.lost}`, auto: true });
-      if (x.damaged || x.newDamage) charges.push({ type: 'damage', amount: 0, note: `${it.name}: nhập chi phí sửa`, auto: true });
-    });
-    st.accessories.forEach(a => {
-      const miss = a.given - a.returned;
-      if (miss > 0) charges.push({ type: 'lost', amount: (a.compensation || 0) * miss, note: `Thiếu ${a.name} ×${miss}`, auto: true });
-    });
-    drawCharges();
-    toast('Đã gợi ý phụ phí, bạn có thể sửa lại.');
-  };
   $('#btnImg').onclick = () => saveInvoiceImage($('#inv .invoice'), `${o.code}-thanh-toan`);
   $('#btnImgCopy').onclick = () => copyInvoiceImage($('#inv .invoice'), `${o.code}-thanh-toan`);
 

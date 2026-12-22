@@ -506,7 +506,7 @@ async function viewOrderDetail(id, q = {}) {
       <div class="col">
         ${hasFinal ? `<div class="seg full"><a href="javascript:void 0" data-inv="deposit">Hoá đơn cọc</a><a href="javascript:void 0" class="on" data-inv="final">Hoá đơn thanh toán</a></div>` : ''}
         <div id="inv">${buildInvoice(o, s, invKind).html}</div>
-        <div class="row iv-actions"><button class="btn primary grow" id="btnImgCopy">Sao chép ảnh</button><button class="btn" id="btnImg">Lưu ảnh</button><button class="btn" id="btnCopy">Sao chép chữ</button><button class="btn" id="btnPrint">In</button></div>
+        <div class="row iv-actions"><button class="btn primary grow" id="btnImgCopy">Sao chép ảnh</button><button class="btn" id="btnImg">Lưu ảnh</button><button class="btn" id="btnCopy">Sao chép chữ</button></div>
         ${s.bankAccount && s.bankBin ? '' : `<div class="qr-missing"><div><b>Hoá đơn chưa có mã QR</b><div class="muted">Thêm tài khoản ngân hàng nhận tiền một lần, mọi hoá đơn sẽ tự có mã VietQR kèm đúng số tiền.</div></div><a class="btn primary sm" href="#/settings?focus=bank">Thêm tài khoản</a></div>`}
       </div>
     </div>`);
@@ -524,7 +524,6 @@ async function viewOrderDetail(id, q = {}) {
     $('#btnImgCopyTop').onclick = () => copyInvoiceImage($('#inv .invoice'), ivName());
     history.replaceState(null, '', '#/orders/' + encodeURIComponent(o.id));   // tải lại trang thì không hiện thanh này nữa
   }
-  $('#btnPrint').onclick = () => window.print();
 
   const upd = async (patch, msg) => { await db.orders.update(o.id, { ...patch, updatedAt: Date.now() }); toast(msg); viewOrderDetail(o.id); };
   const c = $('#btnCancel');

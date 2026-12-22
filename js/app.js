@@ -28,8 +28,8 @@ async function route() {
   const [path, qs] = raw.split('?');
   const query = Object.fromEntries(new URLSearchParams(qs || ''));
   const section = path.split('/')[0];
-  $$('.nav a[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === section));
-  const more = ['orders', 'assets', 'customers', 'blacklist', 'settings'].includes(section) && path !== 'orders/new';
+  $$('.nav a[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === section && path !== 'orders/new'));
+  const more = ['reports', 'assets', 'customers', 'blacklist', 'settings'].includes(section) && path !== 'orders/new';
   const np = $('.nav-plus'); if (np) np.classList.toggle('active', path === 'orders/new');
   const nm = $('#navMore'); if (nm) nm.classList.toggle('active', more);
   $$('.more-wrap').forEach(m => m.remove());
