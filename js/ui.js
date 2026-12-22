@@ -159,11 +159,12 @@ let _h2c;
 // html2canvas vẽ bóng đổ thành lớp xám phủ cả ảnh: tắt bóng trong bản chụp
 // Safari (iPhone) báo "The operation is insecure" khi canvas vẽ ảnh SVG (dải lá, logo, mã QR).
 // Trước khi chụp: vẽ lại mọi SVG bằng canvas (Path2D) thành PNG, nên html2canvas không phải vẽ SVG nào.
-function pathPng(w, h, scale, draw) {
-  const c = document.createElement('canvas'); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+function pathCanvas(doc, w, h, scale, draw) {
+  const c = doc.createElement('canvas'); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
   const g = c.getContext('2d'); g.scale(scale, scale); draw(g);
-  return c.toDataURL('image/png');
+  return c;
 }
+const pathPng = (w, h, scale, draw) => pathCanvas(document, w, h, scale, draw).toDataURL('image/png');
 let _decoPng = null;
 function decoPng() {
   if (_decoPng) return _decoPng;
@@ -180,12 +181,13 @@ function decoPng() {
   });
   return (_decoPng = { band, leaf });
 }
-/** Vẽ một <svg> (chỉ path/rect) ra PNG bằng canvas, theo màu tính từ CSS */
-function svgToPng(svg, win) {
+/** Vẽ một <svg> (chỉ path/rect) lên <canvas> theo màu tính từ CSS.
+ *  Dùng canvas thay <img> vì Safari hay vẽ <img> mới tạo thành ô trắng (ảnh chưa kịp tải). */
+function svgToCanvas(svg, win) {
   const r = svg.getBoundingClientRect();
   const vb = (svg.getAttribute('viewBox') || `0 0 ${r.width} ${r.height}`).split(/[\s,]+/).map(Number);
   if (!r.width || !r.height || vb.length < 4) return null;
-  return pathPng(r.width, r.height, 3, g => {
+  return pathCanvas(win.document, r.width, r.height, 3, g => {
     g.scale(r.width / vb[2], r.height / vb[3]); g.translate(-vb[0], -vb[1]);
     svg.querySelectorAll('path, rect').forEach(el => {
       const cs = win.getComputedStyle(el);
@@ -206,6 +208,7 @@ let _decoCss = '';
 const H2C_OPTS = { backgroundColor: '#fffefa', scale: 2, onclone: doc => {
   const win = doc.defaultView;
   doc.querySelectorAll('.invoice, .pl-card').forEach(e => { e.style.boxShadow = 'none'; });
+  doc.querySelectorAll('.invoice').forEach(e => { e.style.backgroundImage = 'none'; });   // vết khuyết vé (radial-gradient) bị vẽ thành chấm tròn ở góc
   // html2canvas đã chép ::before/::after thành thẻ thật (style inline, còn ảnh nền SVG): đổi sang PNG hoặc bỏ
   let png = null;
   if (_decoCss === '') { try { png = decoPng(); } catch (e) { console.warn('deco', e); } }
@@ -219,11 +222,10 @@ const H2C_OPTS = { backgroundColor: '#fffefa', scale: 2, onclone: doc => {
   });
   doc.querySelectorAll('svg').forEach(svg => {
     try {
-      const src = svgToPng(svg, win); if (!src) return;
       const r = svg.getBoundingClientRect();
-      const img = doc.createElement('img'); img.src = src;
-      img.style.cssText = `width:${r.width}px;height:${r.height}px;display:block`;
-      svg.replaceWith(img);
+      const cv = svgToCanvas(svg, win); if (!cv) return;
+      cv.style.cssText = `width:${r.width}px;height:${r.height}px;display:block`;
+      svg.replaceWith(cv);
     } catch (e) { console.warn('svg', e); svg.remove(); }
   });
 } };
