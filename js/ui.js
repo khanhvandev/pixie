@@ -157,7 +157,44 @@ function emptyPage(msg, back = '#/') {
 /* ---------- Lưu ảnh hoá đơn (gửi khách qua Zalo/Messenger) ---------- */
 let _h2c;
 // html2canvas vẽ bóng đổ thành lớp xám phủ cả ảnh: tắt bóng trong bản chụp
-const H2C_OPTS = { backgroundColor: '#fffefa', scale: 2, onclone: doc => { doc.querySelectorAll('.invoice, .pl-card').forEach(e => { e.style.boxShadow = 'none'; }); } };
+// Safari (iPhone) báo "The operation is insecure" khi ảnh nền SVG (dải lá) được vẽ lặp vào canvas:
+// trước khi chụp, đổi các hoạ tiết SVG sang PNG; không đổi được thì bỏ hoạ tiết trong ảnh chụp.
+let _decoCss = null;
+async function prepDecoCss(el) {
+  if (_decoCss !== null) return _decoCss;
+  const off = '.invoice::before, .invoice::after { display: none !important; }';
+  try {
+    const iv = el.closest('.invoice') || el.querySelector('.invoice');
+    if (!iv) return (_decoCss = '');
+    const svgUrls = pseudo => [...getComputedStyle(iv, pseudo).backgroundImage.matchAll(/url\("?(data:image\/svg\+xml[^"]*)"?\)/g)].map(m => m[1]);
+    const toPng = async (src, w, h) => {
+      const img = new Image(); img.src = src; await img.decode();
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      return c.toDataURL('image/png');
+    };
+    const band = svgUrls('::before'), leaf = svgUrls('::after');
+    if (!band.length || !leaf.length) return (_decoCss = off);
+    const b = await toPng(band[0], 120, 56), l = await toPng(leaf[0], 400, 400);
+    _decoCss = `.invoice::before { background-image: url("${b}"), url("${b}") !important; } .invoice::after { background-image: url("${l}") !important; }`;
+  } catch (e) { console.warn('deco', e); _decoCss = off; }
+  return _decoCss;
+}
+const H2C_OPTS = { backgroundColor: '#fffefa', scale: 2, onclone: doc => {
+  doc.querySelectorAll('.invoice, .pl-card').forEach(e => { e.style.boxShadow = 'none'; });
+  if (_decoCss) { const st = doc.createElement('style'); st.textContent = _decoCss; doc.head.appendChild(st); }
+} };
+/** Chụp el thành PNG; nếu Safari vẫn chặn (SecurityError) thì chụp lại không có hoạ tiết lá */
+async function captureBlob(el) {
+  const h2c = await loadHtml2canvas();
+  const shot = async () => { const c = await h2c(el, H2C_OPTS); return await new Promise((res, rej) => { try { c.toBlob(b => b ? res(b) : rej(new Error('Không tạo được ảnh')), 'image/png'); } catch (e) { rej(e); } }); };
+  await prepDecoCss(el);
+  try { return await shot(); } catch (e) {
+    if (!(e && e.name === 'SecurityError')) throw e;
+    _decoCss = '.invoice::before, .invoice::after { display: none !important; }';
+    return await shot();
+  }
+}
 function loadHtml2canvas() {
   if (window.html2canvas) return Promise.resolve(window.html2canvas);
   return _h2c || (_h2c = new Promise((res, rej) => {
@@ -171,9 +208,7 @@ function loadHtml2canvas() {
 async function saveInvoiceImage(el, name, mode = 'auto') {
   if (!el) return;
   try {
-    const h2c = await loadHtml2canvas();
-    const canvas = await h2c(el, H2C_OPTS);
-    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    const blob = await captureBlob(el);
     const file = new File([blob], name + '.png', { type: 'image/png' });
     const canShare = navigator.canShare && navigator.canShare({ files: [file] });
     if (mode === 'share' && !canShare) toast('Máy này không gửi ảnh trực tiếp được, đã tải ảnh về.');
@@ -196,9 +231,7 @@ async function saveInvoiceImage(el, name, mode = 'auto') {
  *  clipboard.write phải gọi ngay trong lúc bấm (Safari), nên truyền Promise ảnh vào ClipboardItem. */
 function copyInvoiceImage(el, name, what = 'ảnh đơn') {
   if (!el) return;
-  const blobP = loadHtml2canvas()
-    .then(h2c => h2c(el, H2C_OPTS))
-    .then(c => new Promise(r => c.toBlob(r, 'image/png')));
+  const blobP = captureBlob(el);
   if (!(navigator.clipboard && window.ClipboardItem)) {
     toast('Máy này chưa sao chép ảnh được, đã chuyển sang lưu ảnh.');
     return saveInvoiceImage(el, name);
