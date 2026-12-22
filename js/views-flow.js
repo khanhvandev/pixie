@@ -102,41 +102,52 @@ async function viewSettle(id) {
     <div class="grid2 wide-left">
       <div class="col">
         <section class="card"><h3>Đồ nhận lại</h3>
-          ${o.items.map((it, i) => `<div class="item">
-            <div class="row between"><b>${esc(it.unitLabel || it.name)}</b><span>×${it.qty}</span></div>
-            <div class="row2">
-              <label>Hỏng <small class="muted">(về kho, chờ sửa)</small><input data-damaged="${i}" type="number" min="0" max="${it.qty}" value="0"></label>
-              <label>Mất <small class="muted">(trừ khỏi tồn)</small><input data-lost="${i}" type="number" min="0" max="${it.qty}" value="0"></label>
-            </div>
-            <label class="check"><input type="checkbox" data-new="${i}"> Có vết / hỏng mới</label>
-            <div class="muted">Lúc giao: ${ho.items[i] && ho.items[i].damaged ? esc(ho.items[i].note || 'có vết') : 'bình thường'}</div>
-            <input class="dmg-note hidden" data-rnote="${i}" placeholder="Mô tả vết / hỏng mới">
-          </div>`).join('')}
+          ${o.items.map((it, i) => {
+            const atGive = ho.items[i] && ho.items[i].damaged ? 'lúc giao: ' + (ho.items[i].note || 'có vết') : 'lúc giao bình thường';
+            return `<div class="ret-item">
+            <div class="row between"><b>${esc(it.unitLabel || it.name)}${it.qty > 1 ? ' ×' + it.qty : ''}</b><small class="muted">${esc(atGive)}</small></div>
+            ${it.qty === 1 ? `<div class="seg ret-seg" data-rs="${i}">
+                <a href="javascript:void 0" data-v="ok" class="on">Bình thường</a><a href="javascript:void 0" data-v="mark">Có vết</a><a href="javascript:void 0" data-v="broken">Hỏng</a><a href="javascript:void 0" data-v="lost">Mất</a></div>
+              <input type="hidden" data-damaged="${i}" value="0"><input type="hidden" data-lost="${i}" value="0"><input type="checkbox" class="hidden" data-new="${i}">`
+            : `<div class="row nowrap ret-num"><label class="fl"><span>Hỏng</span><input data-damaged="${i}" type="number" min="0" max="${it.qty}" value="0"></label>
+                <label class="fl"><span>Mất</span><input data-lost="${i}" type="number" min="0" max="${it.qty}" value="0"></label>
+                <label class="check"><input type="checkbox" data-new="${i}"> Có vết mới</label></div>`}
+            <input class="dmg-note hidden" data-rnote="${i}" placeholder="Mô tả vết / hỏng">
+          </div>`; }).join('')}
           ${accs.length ? `<div class="acc"><div class="muted">Phụ kiện (đã giao → nhận lại)</div>${accs.map((a, k) => `
             <div class="row between acc-row"><span>${esc(a.name)} <small class="muted">giao ${a.given}</small></span>
             <input class="mini" data-ret="${k}" value="${a.given}" inputmode="numeric"></div>`).join('')}</div>` : ''}
         </section>
-        <section class="card"><h3>Ảnh lúc nhận lại</h3><div id="photos"></div>
-          <label class="mt">Ghi chú<textarea id="rNote" rows="2"></textarea></label></section>
-        <section class="card"><div class="row between"><h3>Phụ phí</h3>
-          <div class="row"><button class="btn sm" id="suggest">Gợi ý phụ phí</button><button class="btn sm" id="addCharge">+ Thêm khoản</button></div></div>
+        <section class="card"><div class="card-title-row"><h3>Phụ phí</h3>
+          <div class="row"><button class="btn sm" id="suggest">Gợi ý</button><button class="btn sm" id="addCharge">+ Thêm</button></div></div>
           <div id="charges"></div></section>
-        <section class="card"><h3>Tiền tip</h3>
-          <label>Khách cho thêm <small class="muted">(không tính vào số phải trả)</small><input id="tip" data-money inputmode="numeric" placeholder="0"></label></section>
+        <section class="card"><h3>Ảnh & ghi chú</h3><div id="photos"></div>
+          <textarea id="rNote" rows="2" class="mt" placeholder="Ghi chú lúc nhận lại" aria-label="Ghi chú"></textarea></section>
         <section class="card"><h3>Tính tiền</h3><div id="calc"></div></section>
         <section class="card"><h3>Trước khi hoàn tất</h3>
           <label class="check"><input type="checkbox" id="ckItems"> Đã kiểm và nhận lại đồ</label>
           <label class="check"><input type="checkbox" id="ckMoney"> <span id="ckMoneyText"></span></label>
           ${(o.documents || []).length || o.otherCollateral ? `<label class="check"><input type="checkbox" id="ckDocs"> Đã trả lại giấy tờ / tài sản đảm bảo cho khách</label>` : ''}
-          <div class="hint">Nếu chưa thu/hoàn tiền xong, đơn sẽ ở trạng thái "Chờ thanh toán".</div>
         </section>
-        <div class="row end"><a class="btn" href="#/orders/${o.id}">Quay lại</a><button class="btn primary" id="btnDone">Hoàn tất nhận lại</button></div>
+        <div class="row end"><a class="btn" href="#/orders/${o.id}">Quay lại</a><button class="btn primary" id="btnDone" disabled>Hoàn tất nhận lại</button></div>
       </div>
-      <div class="col"><div id="inv"></div><div class="row iv-actions"><button class="btn primary grow" id="btnImgCopy">Sao chép ảnh</button><button class="btn" id="btnImg">Lưu ảnh</button><button class="btn" id="btnCopy">Sao chép chữ</button></div></div>
+      <div class="col"><div id="inv"></div><div class="row iv-actions"><button class="btn primary grow" id="btnImgCopy">Sao chép ảnh</button><button class="btn" id="btnImg">Lưu ảnh</button></div></div>
     </div>`);
 
   const photos = photoPicker($('#photos'));
   $$('[data-new]').forEach(cb => cb.onchange = () => $(`[data-rnote="${cb.dataset.new}"]`).classList.toggle('hidden', !cb.checked));
+  // máy 1 chiếc: chọn nhanh tình trạng
+  $$('.ret-seg').forEach(seg => seg.addEventListener('click', e => {
+    const a = e.target.closest('[data-v]'); if (!a) return;
+    const i = seg.dataset.rs, v = a.dataset.v;
+    $$('[data-v]', seg).forEach(x => x.classList.toggle('on', x === a));
+    $(`[data-damaged="${i}"]`).value = v === 'broken' ? 1 : 0;
+    $(`[data-lost="${i}"]`).value = v === 'lost' ? 1 : 0;
+    $(`[data-new="${i}"]`).checked = v === 'mark' || v === 'broken';
+    const note = $(`[data-rnote="${i}"]`);
+    note.classList.toggle('hidden', v === 'ok');
+    note.placeholder = v === 'lost' ? 'Ghi chú (mất ở đâu, khi nào…)' : 'Mô tả vết / hỏng';
+  }));
 
   const readNum = (sel, max) => Math.min(max, Math.max(0, parseInt($(sel).value, 10) || 0));
   const readState = () => ({
@@ -151,7 +162,7 @@ async function viewSettle(id) {
 
   const settlement = () => {
     const chargesTotal = charges.reduce((a, c) => a + (c.amount || 0), 0);
-    const tip = parseMoney($('#tip').value);
+    const tip = 0;
     const due = o.rentTotal + chargesTotal - bookingUsed - depositUsed;
     return { charges: charges.map(c => ({ ...c })), chargesTotal, tip, bookingUsed, depositUsed, due, revenue: o.rentTotal + chargesTotal + tip };
   };
@@ -208,14 +219,18 @@ async function viewSettle(id) {
     drawCharges();
     toast('Đã gợi ý phụ phí, bạn có thể sửa lại.');
   };
-  $('#tip').addEventListener('input', drawCalc);
-  $('#btnCopy').onclick = () => copyText(buildInvoice({ ...o, settlement: settlement() }, s, 'final').text);
   $('#btnImg').onclick = () => saveInvoiceImage($('#inv .invoice'), `${o.code}-thanh-toan`);
   $('#btnImgCopy').onclick = () => copyInvoiceImage($('#inv .invoice'), `${o.code}-thanh-toan`);
 
+  // Chỉ cho bấm Hoàn tất khi đã tick đủ các mục kiểm tra
+  const checks = () => ['#ckItems', '#ckMoney', '#ckDocs'].map(sel => $(sel)).filter(Boolean);
+  const allChecked = () => checks().every(c => c.checked);
+  const syncDone = () => { $('#btnDone').disabled = !allChecked(); };
+  checks().forEach(c => c.addEventListener('change', syncDone));
+  syncDone();
+
   $('#btnDone').onclick = async () => {
-    if (!$('#ckItems').checked) return toast('Hãy kiểm và tick "Đã nhận lại đồ".', 'err');
-    if ($('#ckDocs') && !$('#ckDocs').checked && !(await confirmBox('Chưa tick trả lại giấy tờ cho khách. Vẫn hoàn tất?', { okText: 'Vẫn hoàn tất' }))) return;
+    if (!allChecked()) return toast('Tick đủ các mục trước khi hoàn tất.', 'err');
     const state = readState();
     const st = settlement();
     st.paid = $('#ckMoney').checked;

@@ -970,3 +970,21 @@ main { width: 100%; }
   .cal-legend { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
   main > * { max-width: 100%; }
 }
+
+/* Màn nhận lại: gọn */
+.ret-item { padding: 12px 0; }
+.ret-item + .ret-item { border-top: 1px dashed var(--line); }
+.ret-item .row.between { gap: 10px; margin-bottom: 8px; }
+.ret-item small.muted { font-size: 12px; text-align: right; }
+.ret-seg { display: flex; width: 100%; }
+.ret-seg a { flex: 1; text-align: center; }
+.ret-seg a[data-v="broken"].on, .ret-seg a[data-v="lost"].on { background: #f6dfd6; color: var(--err); }
+.ret-seg a[data-v="mark"].on { background: #f6ecd0; color: #8a6412; }
+.ret-num { gap: 10px; align-items: center; }
+.ret-num .fl input { width: 64px; }
+.ret-item .dmg-note { margin-top: 8px; }
+.card-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.card-title-row h3 { margin: 0; }
+.card-title-row .row { gap: 8px; flex-wrap: nowrap; }
+.tip-row { margin-top: 12px; }
+.btn:disabled, .btn[disabled] { opacity: .45; cursor: not-allowed; pointer-events: none; box-shadow: none; }

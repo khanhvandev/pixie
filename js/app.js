@@ -71,8 +71,9 @@ function syncInfo() {
   return { cls, label, who: u.isLoggedIn ? (u.email || u.userId) : 'Chưa đăng nhập', error: st.error && st.error.message };
 }
 function drawSyncFoot() {
+  const el = $('#syncFoot'); if (!el) return;
   const i = syncInfo();
-  $('#syncFoot').innerHTML = `<div class="sync-line"><span class="sync-dot ${i.cls}"></span><b>${i.label}</b></div><div class="sync-who">${esc(i.who)}</div>`;
+  el.innerHTML = `<div class="sync-line"><span class="sync-dot ${i.cls}"></span><b>${i.label}</b></div><div class="sync-who">${esc(i.who)}</div>`;
 }
 
 /* Khi máy khác đồng bộ dữ liệu về, vẽ lại các trang chỉ xem (không đụng trang đang nhập liệu) */
