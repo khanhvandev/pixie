@@ -600,8 +600,8 @@ label.fl input { margin: 0; height: 40px; }
 /* ---------- Lịch: màu thanh đậm, dễ nhìn ---------- */
 .cal-month, .cal-tl, .cal-week, .cal-legend {
   --c-booked: #e2a623;  --c-booked-t: #2f2100;
-  --c-conf: #4f7fae;    --c-conf-t: #fff;
-  --c-rent: #5f8a2e;    --c-rent-t: #fff;
+  --c-conf: #93b8dc;    --c-conf-t: #14263a;
+  --c-rent: #9fc56b;    --c-rent-t: #1d2a0c;
   --c-over: #c4502f;    --c-over-t: #fff;
   --c-ret: #8763b0;     --c-ret-t: #fff;
   --c-done: #a3ae8a;    --c-done-t: #263019;
@@ -708,7 +708,7 @@ label.fl input { margin: 0; height: 40px; }
 .ag-main .muted { font-size: 12px; }
 .ag-tag { font-size: 12px; font-weight: 600; white-space: nowrap; }
 .ag-empty { font-size: 12.5px; }
-.cal-agenda { --c-booked: #e2a623; --c-conf: #4f7fae; --c-rent: #5f8a2e; --c-over: #c4502f; --c-ret: #8763b0; --c-done: #a3ae8a; }
+.cal-agenda { --c-booked: #e2a623; --c-conf: #93b8dc; --c-rent: #9fc56b; --c-over: #c4502f; --c-ret: #8763b0; --c-done: #a3ae8a; }
 .cal-agenda .st-booked { background: var(--c-booked); } .cal-agenda .st-confirmed { background: var(--c-conf); }
 .cal-agenda .st-rented { background: var(--c-rent); } .cal-agenda .st-overdue { background: var(--c-over); }
 .cal-agenda .st-returned { background: var(--c-ret); } .cal-agenda .st-completed { background: var(--c-done); }
@@ -1038,3 +1038,51 @@ input:focus, select:focus, textarea:focus, .fl:focus-within { border-color: var(
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M10 90C10 45 40 12 92 10c-2 50-34 80-82 80z' fill='%236f8f3f'/%3E%3Cpath d='M10 90L62 40M34 66l-2-18M48 52l14 2M24 78l-12-4' stroke='%23fffdf6' stroke-width='3' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") no-repeat center / contain;
   opacity: .07; pointer-events: none;
 }
+
+/* Lịch theo máy: viền khung rõ, góc bo liền, thanh cuộn gọn không tạo dải trống */
+.cal-tl, .cal-month, .cal-week { border-color: var(--line-strong); }
+.cal-tl { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: #c9c4ad transparent; }
+.cal-tl::-webkit-scrollbar { height: 8px; }
+.cal-tl::-webkit-scrollbar-thumb { background: #c9c4ad; border-radius: 8px; }
+.cal-tl::-webkit-scrollbar-track { background: transparent; }
+.cal-tl .tl-row:last-child { border-bottom: 1px solid #cfcab6; }
+.cal-tl .tl-head .tl-unit { border-top-left-radius: calc(var(--radius) - 1px); }
+/* Lịch tháng: ô ngày lấp đầy cả hàng tuần (không còn dải trắng dưới mỗi tuần) */
+.mw { grid-template-rows: 34px repeat(var(--lanes), 28px) minmax(22px, 1fr); }
+@media (max-width: 900px) { .mw { grid-template-rows: 26px repeat(var(--lanes), 20px) minmax(16px, 1fr); } }
+.cal-month .mw:last-child { border-bottom: none; }
+
+/* ===== Khối nổi nhẹ: nền kem dịu mắt, khối bo tròn có viền mảnh + mép sáng + bóng mềm ===== */
+:root {
+  --bg: #f5f3ea; --card: #fffefa; --radius: 16px;
+  --float: inset 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(60, 64, 40, .06), 0 6px 16px -8px rgba(60, 64, 40, .14);
+  --float-hover: inset 0 1px 0 rgba(255, 255, 255, .9), 0 2px 4px rgba(60, 64, 40, .07), 0 12px 24px -10px rgba(60, 64, 40, .2);
+}
+body { background: var(--bg); }
+.card, .stat, .pl-card, .invoice, .settings-menu a, .footer-bar,
+.cal-tl, .cal-month, .cal-week, .cal-agenda {
+  background-color: var(--card);
+  border: 1px solid rgba(214, 208, 186, .7) !important;
+  box-shadow: var(--float) !important;
+}
+.settings-menu a { transition: box-shadow .18s, transform .18s; }
+.settings-menu a:hover { box-shadow: var(--float-hover) !important; transform: translateY(-1px); text-decoration: none; }
+.btn.primary { box-shadow: 0 4px 10px -4px rgba(67, 89, 42, .45); }
+/* khối con lồng trong khối giữ viền mảnh, không bóng */
+.card .card { box-shadow: none !important; }
+
+/* Điện thoại: hàng nút ca/ngày dùng hết bề ngang, ô "Tính" xuống dưới */
+@media (max-width: 900px) {
+  .of-days { flex-direction: column; align-items: stretch; gap: 10px; }
+  .of-days .chips { width: 100%; }
+  .of-days .fl.sm { align-self: flex-end; }
+}
+/* Nền trắng, khối viền đậm và dày hơn */
+:root { --bg: #ffffff; --card: #ffffff; }
+body { background: #ffffff; }
+.card, .stat, .pl-card, .invoice, .settings-menu a, .footer-bar,
+.cal-tl, .cal-month, .cal-week, .cal-agenda {
+  border: 1.5px solid #cfc9b1 !important;
+  box-shadow: 0 2px 0 rgba(150, 142, 110, .18), 0 8px 18px -10px rgba(60, 64, 40, .18) !important;
+}
+.card .card { border-width: 1px !important; box-shadow: none !important; }
