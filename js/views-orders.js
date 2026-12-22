@@ -477,8 +477,8 @@ async function viewOrderDetail(id, q = {}) {
   if (st === 'returned') actions.push(`<button class="btn primary" id="btnPaid">Đã thu đủ tiền → Hoàn tất</button>`);
   if (['draft', 'held', 'expired', 'confirmed'].includes(st)) actions.push(`<button class="btn danger-outline" id="btnCancel">Huỷ đơn</button>`);
   if (st === 'cancelled') actions.push(`<button class="btn danger-outline" id="btnDelete">Xoá đơn</button>`);
-  if (st === 'confirmed' && o.deposit.amount && !o.deposit.received) actions.unshift(`<button class="btn" id="btnDep">Đã nhận cọc lấy máy</button>`);
-  if (['draft', 'held', 'expired', 'confirmed'].includes(st) && !(o.bookingDeposit && o.bookingDeposit.received)) actions.unshift(`<button class="btn" id="btnBd">Nhận cọc giữ lịch</button>`);
+  // Chỉ hiện khi đơn có hẹn cọc giữ lịch mà chưa nhận
+  if (['draft', 'held', 'expired', 'confirmed'].includes(st) && o.bookingDeposit && o.bookingDeposit.amount && !o.bookingDeposit.received) actions.unshift(`<button class="btn" id="btnBd">Nhận cọc giữ lịch</button>`);
   if (st === 'cancelled') actions.unshift(`<button class="btn" id="btnKeep">Sửa tiền giữ lại</button>`);
 
   const docs = (o.documents || []).map(d => esc(d.type) + (d.note ? ` (${esc(d.note)})` : '')).join(', ');
@@ -513,7 +513,7 @@ async function viewOrderDetail(id, q = {}) {
         </section>
         <section class="card"><h3>Cọc & note</h3>
           <dl class="kv">
-            <dt>Cọc giữ lịch</dt><dd>${o.bookingDeposit && o.bookingDeposit.amount ? `${money(o.bookingDeposit.amount)} · ${o.bookingDeposit.received ? '<span class="ok-text">đã nhận</span>' : '<span class="err-text">chưa nhận</span>'}` : (o.bookingDeposit && o.bookingDeposit.received ? '<span class="ok-text">đã cọc</span>' : 'Không cọc')}</dd>
+            ${o.bookingDeposit && (o.bookingDeposit.amount || o.bookingDeposit.received) ? `<dt>Cọc giữ lịch</dt><dd>${o.bookingDeposit.amount ? `${money(o.bookingDeposit.amount)} · ${o.bookingDeposit.received ? '<span class="ok-text">đã nhận</span>' : '<span class="err-text">chưa nhận</span>'}` : '<span class="ok-text">đã cọc</span>'}</dd>` : ''}
             <dt>Cọc lấy máy</dt><dd>${o.deposit.amount ? `${money(o.deposit.amount)} · ${o.deposit.method === 'transfer' ? 'chuyển khoản' : 'tiền mặt'} · ${o.deposit.received ? '<span class="ok-text">đã nhận</span>' : '<span class="err-text">chưa nhận</span>'}` : 'Không cọc tiền'}</dd>
             <dt>Giấy tờ</dt><dd>${docs || '—'}</dd>
             ${o.otherCollateral ? `<dt>Đảm bảo khác</dt><dd>${esc(o.otherCollateral)}</dd>` : ''}
