@@ -15,26 +15,39 @@ async function viewHandover(id) {
     return;
   }
   const needDep = o.deposit.amount && !o.deposit.received;
+  const docs = (o.documents || []).map(d => d.type + (d.note ? ` (${d.note})` : ''));
   const s = await getSettings();
   const bank = bankByBin(s.bankBin);
   // Cọc chưa nhận: hiện mã VietQR để khách chuyển khoản ngay lúc lấy máy
   const depNote = transferNote(o, 'deposit');
   const depQr = needDep && bank && s.bankAccount ? `<section class="dep-qr" id="depQrCard">
-      <div class="invoice iv-mini">
-        <div class="iv-shop"><span class="iv-logo"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7"/></svg></span>${esc(s.shopName)}</div>
-        <div class="iv-code">${esc(o.code)}</div>
-        <div class="iv-title">Chuyển tiền cọc lấy máy</div>
-        <div class="iv-due"><span>Tiền cọc</span><b>${money(o.deposit.amount)}</b></div>
+      <div class="invoice iv-wide iv-dep">
+        <div class="iv-w-head">
+          <div class="iv-shop"><span class="iv-logo"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7"/></svg></span>${esc(s.shopName)}</div>
+          <div class="iv-code">${esc(o.code)}</div>
+          <div class="iv-title">Chuyển tiền cọc lấy máy</div>
+          <div class="iv-greet">Chào ${esc(o.customerName || 'bạn')}, bạn quét mã bên cạnh để chuyển tiền cọc nhé.</div>
+        </div>
+        <div class="iv-w-body"><div class="iv-w-left">
+          <div class="iv-time">
+            <div><small>Nhận</small><b>${fmtDT(o.startAt)}</b></div>
+            <div><small>Thời gian</small><b>${o.days ? daysText(o.days) : durText(o.endAt - o.startAt)}</b></div>
+            <div><small>Trả</small><b>${fmtDT(o.endAt)}</b></div>
+          </div>
+          ${o.items.map(it => `<div class="iv-item"><div>${esc(it.unitLabel || it.name)}${it.qty > 1 ? ` ×${it.qty}` : ''}</div></div>`).join('')}
+          ${docs.length ? `<hr><div class="iv-line"><span>Giữ giấy tờ</span><span>${esc(docs.join(', '))}</span></div>` : ''}
+        </div><div class="iv-w-right">
+        <div class="iv-due"><span>Tiền cọc cần chuyển</span><b>${money(o.deposit.amount)}</b></div>
         <div class="iv-qr">
           <div class="iv-qr-brand"><b>Viet</b>QR</div>
           <div class="iv-qr-box">${qrSvg(vietqrPayload({ bin: bank.bin, account: s.bankAccount, amount: o.deposit.amount, content: depNote }))}</div>
           <div class="muted">Nội dung: <b>${esc(depNote)}</b></div>
           <div class="iv-bank-info">${s.bankOwner ? `<div><b>${esc(s.bankOwner.toUpperCase())}</b></div>` : ''}<div><b>${esc(s.bankAccount)}</b> · ${esc(bank.short)}</div></div>
         </div>
+        </div></div>
       </div>
       <div class="row iv-actions"><button class="btn primary grow" id="btnDepQrCopy">Sao chép ảnh QR</button><button class="btn" id="btnDepQrSave">Lưu ảnh</button></div>
     </section>` : (needDep ? `<div class="hint">Muốn có mã QR cho khách chuyển cọc, hãy nhập tài khoản ngân hàng ở <a href="#/settings/payment">Cài đặt → Thanh toán</a>.</div>` : '');
-  const docs = (o.documents || []).map(d => d.type + (d.note ? ` (${d.note})` : ''));
   const accs = [];
   o.items.forEach((it, i) => (it.accessories || []).forEach((ac, j) => { if (ac.checked) accs.push({ i, j, name: ac.name, qty: ac.qty, compensation: ac.compensation || 0 }); }));
 

@@ -380,9 +380,9 @@ async function viewOrderForm(id, q = {}) {
     let ok = false;
     const tmp = { ...o, rentTotal: rentTotal() };
     const m = modal(`<h3>Đặt lịch cho khách</h3>
-      <div class="split"><div>${buildInvoice(tmp, s, 'deposit').html}</div>
-      <div><p>Sau khi đặt lịch, máy được giữ cho khách. Có thể sao chép hoá đơn này gửi khách ở trang chi tiết đơn.</p>
-      <div class="row"><button class="btn" data-close>Quay lại</button><button class="btn primary" id="okConfirm">Đặt lịch</button></div></div></div>`,
+      <div class="iv-preview">${buildInvoice(tmp, s, 'deposit').html}</div>
+      <p class="muted">Sau khi đặt lịch, máy được giữ cho khách. Có thể sao chép hoá đơn này gửi khách ở trang chi tiết đơn.</p>
+      <div class="row end"><button class="btn" data-close>Quay lại</button><button class="btn primary" id="okConfirm">Đặt lịch</button></div>`,
       { wide: true, onClose: () => resolve(ok) });
     $('#okConfirm', m.el).onclick = () => { ok = true; m.close(); };
   });

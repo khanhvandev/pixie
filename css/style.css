@@ -1143,3 +1143,10 @@ label.btn { display: inline-flex; flex-direction: row; align-items: center; just
   .iv-wide .iv-w-right .iv-qr-box { width: 200px; }
 }
 @media (max-width: 900px) { .grid2.iv-page { grid-template-columns: minmax(0, 1fr); } }
+/* Hoá đơn ngang dùng chung: tự xếp một cột khi chỗ chứa hẹp */
+#inv, .ho-qr, .iv-preview { container-type: inline-size; }
+.iv-preview { margin: 12px 0; }
+.iv-preview .invoice.iv-wide { margin: 0 auto; }
+.ho.has-qr { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); max-width: 1180px; }
+.invoice.iv-dep .iv-w-left .iv-item { padding: 4px 0; }
+@media (max-width: 900px) { .ho.has-qr { grid-template-columns: minmax(0, 1fr); } }

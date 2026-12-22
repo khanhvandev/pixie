@@ -389,7 +389,7 @@ function buildInvoice(o, s, kind) {
     ...(s.shopPhone || s.shopAddress ? ['------------------', contact] : []),
   ].join('\n');
 
-  const html = `<div class="invoice">
+  let html = `<div class="invoice">
     <div class="iv-shop"><span class="iv-logo"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7"/></svg></span>${esc(s.shopName)}</div>
     <div class="iv-code">${esc(o.code || 'ĐƠN MỚI')}</div>
     <div class="iv-title">${title}</div>
@@ -413,6 +413,11 @@ function buildInvoice(o, s, kind) {
     ${o.rules ? `<hr><div class="iv-rules">${esc(o.rules)}</div>` : ''}
     ${s.shopPhone || s.shopAddress ? `<hr><div class="iv-foot">${esc(contact)}</div>` : ''}
   </div>`;
+  // Dạng ngang (đầu ở trên, chi tiết trái, số tiền + QR phải) dùng chung cho mọi màn
+  if (typeof wideLayout === 'function' && typeof document !== 'undefined') {
+    const t = document.createElement('template'); t.innerHTML = html.trim();
+    wideLayout(t.content.firstElementChild); html = t.innerHTML;
+  }
   return { html, text };
 }
 
