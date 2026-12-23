@@ -80,10 +80,23 @@ async function viewHandover(id) {
     // Bấm "Xác nhận giao" = đã nhận đủ cọc và giấy tờ ghi trong khung "Nhận từ khách trước khi giao"
 
     const now = Date.now();
-    // Kiểm tra máy có thực sự trống từ bây giờ (trường hợp giao sớm)
-    const a = await availability(o.items.map(i => i.productId), Math.min(now, o.startAt), o.endAt, o.id);
-    const bad = o.items.find(it => a[it.productId].free < it.qty);
-    if (bad) return toast(`${bad.name}: máy chưa sẵn sàng (đang có đơn khác/bảo trì).`, 'err');
+    // Giao sớm: chỉ cần xem khoảng [bây giờ, giờ hẹn) — phần còn lại đã kiểm tra lúc đặt.
+    // Không chặn: người giao đang cầm máy, chỉ hỏi lại nếu máy còn dính đơn khác.
+    if (now < o.startAt) {
+      let clash = null;
+      const busy = await busyUnits(now, o.startAt, o.id);
+      const it1 = o.items.find(it => it.unitId && busy.has(it.unitId));
+      if (it1) clash = `${it1.unitLabel || it1.name} còn trùng đơn ${busy.get(it1.unitId).code}`;
+      else {
+        const loose = o.items.filter(it => !it.unitId);
+        if (loose.length) {
+          const a = await availability(loose.map(i => i.productId), now, o.startAt, o.id);
+          const bad = loose.find(it => a[it.productId].free < it.qty);
+          if (bad) clash = `${bad.name} đang có đơn khác`;
+        }
+      }
+      if (clash && !(await confirmBox(`${clash} trước giờ hẹn (có thể đơn đó chưa bấm nhận lại, hoặc đang trong thời gian đệm). Vẫn giao sớm?`, { okText: 'Vẫn giao' }))) return;
+    }
 
     // Phụ kiện giao đúng như trong đơn; tình trạng máy ghi ở ảnh + ghi chú
     const accList = accs.map(ac => ({ name: ac.name, qty: ac.qty, compensation: ac.compensation }));
