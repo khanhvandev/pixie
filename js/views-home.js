@@ -169,25 +169,34 @@ async function viewHome() {
     if (!freeUnits.length) { $('#freeWeek').innerHTML = '<div class="muted">Chưa có máy nào.</div>'; return; }
     // khoảng bận của từng máy (kể cả thời gian đệm)
     const busy = new Map(freeUnits.map(u => [u.id, []]));
+    const eveOut = new Map();   // "unitId|ngày" → đơn lấy máy tối ngày đó (để nhắc)
     orders.forEach(o => {
       if (!isBlocking(o, now)) return;
       const [os, oe] = occupiedRange(o, now);
       // Tính theo ngày thuê: lấy trước 12h → cả ngày lấy là ngày thuê; trả từ 12h → cả ngày trả là ngày thuê
       // (VD trả 20h ngày 26 = thuê hết ngày 26). Lấy chiều/tối (kể cả tối hôm trước) → phần trước giờ lấy vẫn trống.
       const sd = startOfDay(os), ed = startOfDay(oe);
-      const a = os - sd < 12 * HOUR ? sd : os - buf;
+      // lấy tối hôm trước (từ 18h, thuê sang ngày sau) → ngày lấy vẫn tính là ngày trống
+      const eve = os - sd >= 18 * HOUR && oe > sd + DAY + 2 * HOUR;
+      const a = eve ? sd + DAY : os - sd < 12 * HOUR ? sd : os - buf;
       const b = oe - ed >= 12 * HOUR ? ed + DAY : oe + buf;
-      (o.items || []).forEach(it => { const l = busy.get(it.unitId); if (l) l.push([a, b, o]); });
+      (o.items || []).forEach(it => {
+        const l = busy.get(it.unitId); if (!l) return;
+        l.push([a, b, o]);
+        if (eve) eveOut.set(it.unitId + '|' + sd, [os, o]);
+      });
     });
     const freeCount = days.map(() => 0);
     const cell = (u, d, i) => {
       const from = Math.max(d, i === 0 && freeWeek === 0 ? now : d), to = addDays(d, 1);
+      const ev = eveOut.get(u.id + '|' + d);
+      const evNote = ev ? ` · tối ${fmtTime(ev[0])} khách ${ev[1].code} lấy máy` : '';
       const title = `${unitLabel(u)} · ${WD[new Date(d).getDay()]} ${fmtDate(d).slice(0, 5)}`;
       if (u.status === 'maintenance') return `<button class="fw-c off" data-t="${esc(title)}: đang bảo trì">–</button>`;
       const hit = busy.get(u.id).filter(([a, b]) => a < to && b > from).map(([a, b, o]) => [Math.max(a, from), Math.min(b, to), o]).sort((x, y) => x[0] - y[0]);
       if (!hit.length) {
         freeCount[i]++;
-        return `<button class="fw-c free" data-t="${esc(title)}: trống cả ngày" data-new="#/orders/new?d=${toInputDate(d)}&unit=${encodeURIComponent(u.id)}">✓</button>`;
+        return `<button class="fw-c free${ev ? ' eve' : ''}" data-t="${esc(title)}: trống cả ngày${esc(evNote)}"${ev ? ` data-order="#/orders/${encodeURIComponent(ev[1].id)}"` : ''} data-new="#/orders/new?d=${toInputDate(d)}&unit=${encodeURIComponent(u.id)}">✓</button>`;
       }
       // khoảng trống còn lại trong ngày (bỏ khúc < 2 tiếng)
       const gaps = []; let cur = from;
@@ -203,7 +212,7 @@ async function viewHome() {
     const foot = `<div class="fw-row fw-foot"><span class="fw-u">Máy trống</span>${freeCount.map(n => `<span class="${n ? 'ok' : 'none'}">${n}</span>`).join('')}</div>`;
     $('#freeWeek').innerHTML = `<div class="fw">${head}${rows}${foot}</div>
       <div class="fw-info muted" id="fwInfo">Bấm vào một ô để xem giờ trống.</div>
-      <div class="fw-legend"><span><i class="fw-c free">✓</i> trống cả ngày</span><span><i class="fw-c part">½</i> trống một phần</span><span><i class="fw-c busy"></i> bận</span></div>`;
+      <div class="fw-legend"><span><i class="fw-c free">✓</i> trống cả ngày</span><span><i class="fw-c free eve">✓</i> trống, tối có khách lấy máy</span><span><i class="fw-c part">½</i> trống một phần</span><span><i class="fw-c busy"></i> bận</span></div>`;
   };
   $('#freeWeek').onclick = e => {
     const c = e.target.closest('button.fw-c'); if (!c) return;

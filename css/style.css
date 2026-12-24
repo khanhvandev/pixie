@@ -1184,3 +1184,6 @@ button.fw-c.off { border: 1px dashed var(--line); }
   .fw-row { grid-template-columns: minmax(0, 1fr) repeat(7, 26px); gap: 3px; }
   .fw-u { font-size: 12px; }
 }
+.fw-c.free.eve { position: relative; }
+.fw-c.free.eve::after { content: "☾"; position: absolute; top: 1px; right: 3px; font-size: 9px; line-height: 1; color: var(--conf-t); }
+.fw-legend .fw-c.free.eve::after { top: 0; right: 1px; font-size: 7px; }
