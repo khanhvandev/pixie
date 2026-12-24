@@ -172,7 +172,12 @@ async function viewHome() {
     orders.forEach(o => {
       if (!isBlocking(o, now)) return;
       const [os, oe] = occupiedRange(o, now);
-      (o.items || []).forEach(it => { const l = busy.get(it.unitId); if (l) l.push([os - buf, oe + buf, o]); });
+      // Tính theo ngày thuê: lấy trước 12h → cả ngày lấy là ngày thuê; trả từ 12h → cả ngày trả là ngày thuê
+      // (VD trả 20h ngày 26 = thuê hết ngày 26). Lấy chiều/tối (kể cả tối hôm trước) → phần trước giờ lấy vẫn trống.
+      const sd = startOfDay(os), ed = startOfDay(oe);
+      const a = os - sd < 12 * HOUR ? sd : os - buf;
+      const b = oe - ed >= 12 * HOUR ? ed + DAY : oe + buf;
+      (o.items || []).forEach(it => { const l = busy.get(it.unitId); if (l) l.push([a, b, o]); });
     });
     const freeCount = days.map(() => 0);
     const cell = (u, d, i) => {
