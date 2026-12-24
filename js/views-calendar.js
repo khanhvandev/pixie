@@ -194,7 +194,7 @@ function renderUnitTimeline(head, orders, units, from, to, today, now, evCls, ev
       if (lane < 0) { lane = lanes.length; lanes.push(0); }
       lanes[lane] = c1;
       const cutL = x.ds < from, cutR = x.e > to;
-      return `<a class="tl-bar ${evCls(x)} ${cutL ? 'cut-l' : ''} ${cutR ? 'cut-r' : ''}" style="left:calc(${c0} * var(--cw) + 3px);width:calc(${c1 - c0} * var(--cw) - 6px);top:${6 + lane * 44}px" href="#/orders/${encodeURIComponent(x.o.id)}" title="${esc(evTip(x))}"><span>${x.eve && !cutL ? eveMark(x.o) : ''}${esc(x.o.customerName || 'Khách lẻ')}</span>${c1 - c0 > 1 ? `<small>${fmtTime(x.o.startAt)} → ${fmtTime(x.o.endAt)}</small>` : ''}</a>`;
+      return `<a class="tl-bar ${evCls(x)} ${cutL ? 'cut-l' : ''} ${cutR ? 'cut-r' : ''}" style="left:calc(${c0} * var(--cw) + 3px);width:calc(${c1 - c0} * var(--cw) - 6px);top:${6 + lane * 44}px" href="#/orders/${encodeURIComponent(x.o.id)}" title="${esc(evTip(x))}"><span>${x.eve && !cutL ? eveMark(x.o) : ''}${esc(x.o.customerName || 'Khách lẻ')}</span>${c1 - c0 > 1 ? `<small>${dmH(x.o.startAt)} → ${dmH(x.o.endAt)}</small>` : ''}</a>`;
     }).join('');
     const busyDays = days.filter(d => r.list.some(x => x.ds < addDays(d, 1) && x.e > d)).length;
     return `<div class="tl-row">
@@ -208,7 +208,7 @@ function renderUnitTimeline(head, orders, units, from, to, today, now, evCls, ev
       <div class="tl-row tl-head"><div class="tl-unit"><small>Máy</small></div><div class="tl-days">${dayCells}</div></div>
       ${rowHtml || '<div class="muted" style="padding:16px">Chưa có máy nào.</div>'}
     </div></div>
-    <div class="hint">Bấm vào ô trống của một máy để tạo đơn cho máy đó, đúng ngày đó. Màu thanh: xanh lá = đang thuê, xanh dương = đã đặt lịch, vàng = đã cọc giữ lịch, xám xanh = đã thuê xong.</div>`);
+    <div class="hint">Bấm vào ô trống của một máy để tạo đơn cho máy đó, đúng ngày đó. Màu thanh: xanh lá = đang thuê, xanh dương = đã đặt lịch, vàng = đã cọc giữ lịch, xám xanh = đã thuê xong. <b>☾ tối 25</b> = khách lấy máy tối ngày 25, thanh tô từ ngày thuê thật (26).</div>`);
 
   $$('.tl-track').forEach(t => t.addEventListener('click', e => {
     if (e.target.closest('a')) return;
@@ -222,10 +222,12 @@ function renderUnitTimeline(head, orders, units, from, to, today, now, evCls, ev
 }
 
 /** Tên máy rút gọn cho ô lịch: "Canon R50 (1)" → "R50(1)" */
-/** Dấu "lấy tối hôm trước": ☾ 22h */
+/** "25/12 19h", "29/12 10h30" */
+function dmH(ts) { const d = new Date(ts); return `${d.getDate()}/${d.getMonth() + 1} ${d.getHours()}h${d.getMinutes() ? pad(d.getMinutes()) : ''}`; }
+/** Dấu "lấy tối hôm trước": ☾ tối 25 */
 function eveMark(o) {
   const d = new Date(o.startAt);
-  return `<i class="eve-mark" title="Lấy máy ${fmtTime(o.startAt)} tối hôm trước">☾ ${d.getHours()}h${d.getMinutes() ? pad(d.getMinutes()) : ''}</i> `;
+  return `<i class="eve-mark" title="Lấy máy ${fmtTime(o.startAt)} tối ${fmtDate(o.startAt).slice(0, 5)} (tối hôm trước)">☾ tối ${d.getDate()}</i> `;
 }
 function shortUnits(o) {
   return (o.items || []).map(i => (i.unitLabel || i.name || '').replace(/^(canon|fujifilm|fuji|sony|nikon|panasonic|dji)\s+/i, '').replace(/\s+\(/, '(')).join(', ');
