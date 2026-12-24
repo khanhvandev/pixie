@@ -1150,3 +1150,37 @@ label.btn { display: inline-flex; flex-direction: row; align-items: center; just
 .ho.has-qr { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); max-width: 1180px; }
 .invoice.iv-dep .iv-w-left .iv-item { padding: 4px 0; }
 @media (max-width: 900px) { .ho.has-qr { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Tổng quan: lịch trống 7 ngày ---- */
+.fw-nav { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.fw-nav .btn.sm { padding: 2px 10px; min-height: 0; line-height: 1.4; }
+.fw-nav .btn[disabled] { opacity: .35; }
+.fw { display: flex; flex-direction: column; gap: 4px; }
+.fw-row { display: grid; grid-template-columns: minmax(70px, 1.6fr) repeat(7, minmax(0, 1fr)); gap: 4px; align-items: center; }
+.fw-u { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fw-head > span:not(.fw-u) { text-align: center; font-weight: 600; font-size: 14px; line-height: 1.1; }
+.fw-head small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+.fw-head .we small { color: var(--warn); }
+.fw-c { display: flex; align-items: center; justify-content: center; height: 28px; border-radius: 7px; font-size: 13px; font-style: normal; text-decoration: none; }
+.fw-c.free { background: var(--matcha-soft); color: var(--matcha-deep); font-weight: 600; }
+.fw-c.part { background: repeating-linear-gradient(135deg, var(--matcha-soft) 0 5px, var(--held) 5px 10px); color: var(--held-t); font-weight: 600; }
+.fw-c.busy { background: var(--done); }
+.fw-c.off { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
+a.fw-c:hover { outline: 2px solid var(--matcha); outline-offset: -2px; }
+.fw-foot { margin-top: 4px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.fw-foot > span:not(.fw-u) { text-align: center; font-weight: 700; }
+.fw-foot .ok { color: var(--ok); }
+.fw-foot .none { color: var(--err); }
+.fw-foot .fw-u { color: var(--muted); }
+.fw-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.fw-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.fw-legend .fw-c { width: 18px; height: 18px; font-size: 10px; border-radius: 5px; }
+button.fw-c { border: 0; padding: 0; width: 100%; cursor: pointer; font: inherit; font-size: 13px; }
+button.fw-c.off { border: 1px dashed var(--line); }
+.fw-c.sel { outline: 2px solid var(--matcha-deep); outline-offset: -2px; }
+.fw-info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; padding: 8px 10px; border-radius: 9px; background: var(--matcha-softer); font-size: 13px; min-height: 38px; }
+.fw-info span { flex: 1 1 200px; }
+@media (max-width: 600px) {
+  .fw-row { grid-template-columns: minmax(0, 1fr) repeat(7, 26px); gap: 3px; }
+  .fw-u { font-size: 12px; }
+}
